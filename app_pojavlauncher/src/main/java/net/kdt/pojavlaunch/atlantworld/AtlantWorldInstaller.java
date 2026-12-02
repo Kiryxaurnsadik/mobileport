@@ -86,6 +86,8 @@ public final class AtlantWorldInstaller {
     private static final String[] RISKY_MODS = {"iris"};
     /** Bump to make existing installs unpack mods.zip again after a change in which mods are skipped. */
     private static final int MODS_LAYOUT = 2;
+    /** Bump to unpack resourcepacks.zip again, 2 = packs renamed to aw_*.zip like the PC launcher. */
+    private static final int RP_LAYOUT = 2;
     /**
      * Lowest Fabric Loader the extra mods accept: current Fabric Language Kotlin (TouchController's
      * runtime) needs 0.19.5. Loader updates are backward compatible, the official mods keep working.
@@ -166,6 +168,8 @@ public final class AtlantWorldInstaller {
             if (zip == null) continue;
             String sha256 = zip.getString("sha256").toLowerCase(Locale.ROOT);
             boolean unchanged = sha256.equals(state.optString(zipName));
+            if (zipName.equals("resourcepacks.zip") && (state.optInt("rp_layout") != RP_LAYOUT
+                    || !resourcePacksPresent(instance, state))) unchanged = false;
             if (zipName.equals("mods.zip") && (riskyChanged || state.optInt("mods_layout") != MODS_LAYOUT
                     || !modsPresent(instance, state))) unchanged = false;
             if (unchanged) continue;
@@ -194,8 +198,8 @@ public final class AtlantWorldInstaller {
                     unzip(cache, new File(instance, "config"), true);
                     break;
                 case "resourcepacks.zip":
-                    unzip(cache, new File(instance, "resourcepacks"), true);
-                    enableResourcePacks(cache, new File(instance, "options.txt"));
+                    state.put("resource_packs", installResourcePacks(cache, new File(instance, "resourcepacks")));
+                    state.put("rp_layout", RP_LAYOUT);
                     break;
                 case "other.zip":
                     // Keep the player's own settings after the first install.
@@ -208,6 +212,8 @@ public final class AtlantWorldInstaller {
             Tools.write(stateFile.getAbsolutePath(), state.toString());
         }
 
+        // Every launch: the game drops packs it could not load once, so keep ours switched on.
+        enableResourcePacks(state.optJSONArray("resource_packs"), new File(instance, "options.txt"));
         writeServers(context, new File(instance, "servers.dat"));
 
         boolean lite = LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LITE_MODE, true);
@@ -317,19 +323,53 @@ public final class AtlantWorldInstaller {
      * The official options.txt lists the pack under another file name, so make sure every
      * downloaded pack is switched on, after the default "fabric" entry.
      */
-    private static void enableResourcePacks(File zip, File options) {
+    /**
+     * Unpacks the server resource packs as aw_<name>.zip, the names the official options.txt
+     * refers to (file/aw_roleplay.zip), and returns their options.txt ids.
+     */
+    private static JSONArray installResourcePacks(File zip, File packDir) throws IOException {
+        FileUtils.ensureDirectory(packDir);
+        JSONArray ids = new JSONArray();
+        ZipFile zf = new ZipFile(zip);
         try {
-            List<String> packs = new ArrayList<>();
-            ZipFile zf = new ZipFile(zip);
-            try {
-                Enumeration<? extends ZipEntry> entries = zf.entries();
-                while (entries.hasMoreElements()) {
-                    ZipEntry e = entries.nextElement();
-                    if (!e.isDirectory() && !e.getName().contains("/")) packs.add("file/" + e.getName());
-                }
-            } finally {
-                zf.close();
+            Enumeration<? extends ZipEntry> entries = zf.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry e = entries.nextElement();
+                String name = e.getName();
+                if (e.isDirectory() || name.contains("/") || name.contains("\\")) continue;
+                String target = name.startsWith("aw_") ? name : "aw_" + name;
+                File tmp = new File(packDir, target + ".part");
+                copyEntry(zf, e, tmp);
+                File out = new File(packDir, target);
+                //noinspection ResultOfMethodCallIgnored
+                out.delete();
+                if (!tmp.renameTo(out)) throw new IOException("Could not save " + target);
+                // Older builds of this launcher kept the original name.
+                if (!target.equals(name)) //noinspection ResultOfMethodCallIgnored
+                    new File(packDir, name).delete();
+                ids.put("file/" + target);
             }
+        } finally {
+            zf.close();
+        }
+        return ids;
+    }
+
+    private static boolean resourcePacksPresent(File instance, JSONObject state) {
+        JSONArray ids = state.optJSONArray("resource_packs");
+        if (ids == null || ids.length() == 0) return false;
+        for (int i = 0; i < ids.length(); i++) {
+            String id = ids.optString(i);
+            if (!new File(instance, "resourcepacks/" + id.substring("file/".length())).isFile()) return false;
+        }
+        return true;
+    }
+
+    private static void enableResourcePacks(@androidx.annotation.Nullable JSONArray ids, File options) {
+        try {
+            if (ids == null) return;
+            List<String> packs = new ArrayList<>();
+            for (int i = 0; i < ids.length(); i++) packs.add(ids.optString(i));
             if (packs.isEmpty()) return;
             List<String> lines = new ArrayList<>();
             if (options.isFile()) for (String l : Tools.read(options).split("\n")) lines.add(l);
@@ -346,6 +386,7 @@ public final class AtlantWorldInstaller {
             List<String> list = new ArrayList<>();
             for (int i = 0; i < current.length(); i++) list.add(current.optString(i));
             if (!list.contains("fabric")) list.add(0, "fabric");
+            list.remove("file/roleplay.zip");
             for (String pack : packs) if (!list.contains(pack)) list.add(pack);
             String line = "resourcePacks:" + new JSONArray(list).toString().replace("\\/", "/");
             if (index >= 0) lines.set(index, line);

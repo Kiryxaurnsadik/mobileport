@@ -9,7 +9,7 @@ AtlantWorld keys and the command buttons.
 Bedrock placement: joystick bottom-left, jump/sneak/sprint bottom-right,
 emote/chat/pause at the top centre, inventory next to the hotbar, tap the screen
 to look around, use and attack. Buttons carry Bedrock-like icons (▲ jump, ▼ sneak,
-» sprint, ☺ emotes, 💬 chat, ❚❚ pause, 👤 player menu, 🎙 voice, 🔇 mute).
+» sprint, ⚔ attack (LMB), 🎯 use/aim (RMB), ☺ emotes, 💬 chat, ❚❚ pause, 👤 player menu, 🎙 voice, 🔇 mute).
 Everything stays editable in the controls editor.
 
 Keys follow the official AtlantWorld options.txt: F = swap hand (starts vehicles
@@ -71,7 +71,10 @@ controls = [
     # AtlantWorld actions above the cluster
     btn("F", [K["F"]], R + " - ${width} * 1.6", B + " - ${height} * 3.2", w=64, h=64, accent=True, radius=100),
     btn("👤", [K["LSHIFT"], K["RMB"]], R + " - ${width} * 2.6", B + " - ${height} * 3.0", w=64, h=56, radius=40),
-    btn("⚔", [K["LMB"]], R + " - ${width} * 3.7", B + " - ${height} * 1.7", w=56, h=56, radius=100),
+    # Weapon buttons left of the cluster, like Bedrock's split controls: attack (LMB) and use/aim (RMB).
+    # Both hold while pressed, so bows, crossbows, shields and eating work.
+    btn("⚔", [K["LMB"]], R + " - ${width} * 4.0", B + " - ${height} * 1.6", w=60, h=60, radius=100),
+    btn("🎯", [K["RMB"]], R + " - ${width} * 4.0", B + " - ${height} * 2.9", w=60, h=60, radius=100),
     # Top centre: emote, chat, pause
     btn("☺", [K["B"]], "${screen_width} / 2 - ${width} * 1.6", "${margin}", w=52, h=40, radius=20),
     btn("💬", [K["T"]], "${screen_width} / 2 - ${width} * 0.5", "${margin}", w=52, h=40, radius=20),
@@ -135,7 +138,7 @@ layout = {
 json.dump(layout, open(dst, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("buttons:", len(controls), "drawers:", len(drawers))
 
-TC_KEEP = {"F", "👤", "🎙", "🔇", "☺", "Закрыть", "Shift", "⌨"}
+TC_KEEP = {"F", "👤", "⚔", "🎯", "🎙", "🔇", "☺", "Закрыть", "Shift", "⌨"}
 slim = dict(layout)
 slim["mControlDataList"] = [c for c in controls if c["name"] in TC_KEEP]
 slim["mJoystickDataList"] = []
