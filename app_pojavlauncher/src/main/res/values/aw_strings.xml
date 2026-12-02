@@ -48,5 +48,11 @@
     <string name="aw_microsoft" translatable="false">Microsoft / Xbox</string>
     <string name="aw_nick_bad" translatable="false">Ник: от 3 до 16 символов, только латиница, цифры и _</string>
     <string name="aw_install_error_title" translatable="false">Не удалось подготовить игру</string>
-    <string name="aw_nick_exists" translatable="false">Такой ник уже добавлен, выберите его в списке аккаунтов сверху</string>
+    <string name="aw_nick_exists" translatable="false">Такой ник уже добавлен, выберите его кнопкой «Аккаунт»</string>
+    <string name="aw_account_none" translatable="false">👤 Аккаунт не выбран, нажмите чтобы выбрать</string>
+    <string name="aw_account_current" translatable="false">👤 Аккаунт: %1$s (сменить)</string>
+    <string name="aw_account_pick" translatable="false">Выберите аккаунт</string>
+    <string name="aw_account_empty" translatable="false">Аккаунтов пока нет. Войдите через Microsoft / Xbox или введите ник ниже.</string>
+    <string name="aw_account_delete" translatable="false">Удалить текущий</string>
+    <string name="aw_account_delete_confirm" translatable="false">Удалить аккаунт %1$s с этого устройства?</string>
 </resources>

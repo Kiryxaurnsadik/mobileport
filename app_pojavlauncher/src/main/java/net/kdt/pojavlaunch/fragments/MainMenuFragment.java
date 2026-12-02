@@ -62,6 +62,8 @@ public class MainMenuFragment extends Fragment {
     private TextView mOnlineCount;
     private TextView mNewsStatus;
     private android.widget.EditText mNickEdit;
+    private Button mAccountButton;
+    private final Runnable mAccountRefresher = this::refreshAccountButton;
     private final NewsAdapter mNewsAdapter = new NewsAdapter();
 
     public MainMenuFragment(){
@@ -102,6 +104,8 @@ public class MainMenuFragment extends Fragment {
         editProfileButton.setOnClickListener(v -> mVersionSpinner.openProfileEditor(requireActivity()));
         mPlayButton.setOnClickListener(v -> onPlay());
 
+        mAccountButton = view.findViewById(R.id.aw_account_btn);
+        mAccountButton.setOnClickListener(v -> showAccountPicker());
         mNickEdit = view.findViewById(R.id.aw_nick_edit);
         view.findViewById(R.id.aw_nick_apply).setOnClickListener(v -> applyNickname());
         view.findViewById(R.id.aw_microsoft_btn).setOnClickListener(v ->
@@ -117,6 +121,68 @@ public class MainMenuFragment extends Fragment {
         loadNews();
         loadOnline();
         showUnofficialNoticeOnce();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        refreshAccountButton();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (mAccountButton != null) mAccountButton.removeCallbacks(mAccountRefresher);
+    }
+
+    @Nullable
+    private com.kdt.mcgui.mcAccountSpinner accountSpinner() {
+        return requireActivity().findViewById(R.id.account_spinner);
+    }
+
+    /** The top bar is hidden on this screen, so the account lives on the home card. */
+    private void refreshAccountButton() {
+        if (mAccountButton == null || !isAdded()) return;
+        com.kdt.mcgui.mcAccountSpinner spinner = accountSpinner();
+        net.kdt.pojavlaunch.value.MinecraftAccount account = spinner == null ? null : spinner.getSelectedAccount();
+        String label = account == null
+                ? getString(R.string.aw_account_none)
+                : getString(R.string.aw_account_current, account.username);
+        if (!label.contentEquals(mAccountButton.getText())) mAccountButton.setText(label);
+        // Logins finish in the background, refresh the label for a little while.
+        mAccountButton.removeCallbacks(mAccountRefresher);
+        mAccountButton.postDelayed(mAccountRefresher, 1500);
+    }
+
+    private void showAccountPicker() {
+        com.kdt.mcgui.mcAccountSpinner spinner = accountSpinner();
+        if (spinner == null) return;
+        java.util.List<String> names = spinner.getAccountNames();
+        AlertDialog.Builder builder = new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.aw_account_pick)
+                .setNegativeButton(android.R.string.cancel, null);
+        if (names.isEmpty()) {
+            builder.setMessage(R.string.aw_account_empty);
+        } else {
+            net.kdt.pojavlaunch.value.MinecraftAccount current = spinner.getSelectedAccount();
+            int checked = current == null ? -1 : names.indexOf(current.username);
+            builder.setSingleChoiceItems(names.toArray(new String[0]), checked, (d, which) -> {
+                spinner.selectAccountByName(names.get(which));
+                refreshAccountButton();
+                d.dismiss();
+            });
+            if (current != null) {
+                builder.setNeutralButton(R.string.aw_account_delete, (d, w) -> new AlertDialog.Builder(requireContext())
+                        .setMessage(getString(R.string.aw_account_delete_confirm, current.username))
+                        .setPositiveButton(android.R.string.ok, (d2, w2) -> {
+                            spinner.removeCurrentAccount();
+                            refreshAccountButton();
+                        })
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show());
+            }
+        }
+        builder.show();
     }
 
     private void showUnofficialNoticeOnce() {

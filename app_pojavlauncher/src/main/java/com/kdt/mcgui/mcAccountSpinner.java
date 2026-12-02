@@ -214,6 +214,19 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
         return mSelectecAccount != null && !mSelectecAccount.accessToken.equals("0");
     }
 
+    /** Saved account names, without the "add account" entry, in spinner order starting at position 1. */
+    public List<String> getAccountNames(){
+        return mAccountList.size() <= 1 ? new ArrayList<>() : new ArrayList<>(mAccountList.subList(1, mAccountList.size()));
+    }
+
+    /** Selects a saved account by name and logs it in, like picking it in the dropdown. */
+    public void selectAccountByName(String name){
+        int position = mAccountList.indexOf(name);
+        if(position <= 0) return;
+        pickAccount(position);
+        if(mSelectecAccount != null) performLogin(mSelectecAccount);
+    }
+
     public MinecraftAccount getSelectedAccount(){
         return mSelectecAccount;
     }

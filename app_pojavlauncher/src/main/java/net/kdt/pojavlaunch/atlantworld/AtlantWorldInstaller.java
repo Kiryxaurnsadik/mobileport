@@ -44,7 +44,8 @@ import java.util.zip.ZipFile;
 public final class AtlantWorldInstaller {
     public static final String TAG = "AtlantWorldInstaller";
     public static final String API = "https://launcher.atlantworld.com";
-    public static final String PROFILE_KEY = "atlantworld";
+    /** Must be a canonical UUID, LauncherProfiles renames every other key on load. */
+    public static final String PROFILE_KEY = "6a7d1a4e-0b5e-4c2a-9f3e-a71a9f000001";
     public static final String INSTANCE_DIR = "custom_instances/atlantworld";
     public static final String CONTROL_FILE = "atlantworld.json";
     public static final String PREF_ALLOW_SODIUM = "atlantworld_allow_sodium";
@@ -381,10 +382,18 @@ public final class AtlantWorldInstaller {
         MinecraftProfile profile = LauncherProfiles.mainProfileJson.profiles.get(PROFILE_KEY);
         if (profile == null) profile = new MinecraftProfile();
         profile.icon = "atlantworld";
-        MinecraftProfile stockDefault = LauncherProfiles.mainProfileJson.profiles.get("(Default)");
-        if (stockDefault != null && "1.7.10".equals(stockDefault.lastVersionId)) {
-            stockDefault.name = "Minecraft 1.21.11";
-            stockDefault.lastVersionId = "1.21.11";
+        // Drop copies left by older builds, they all point at the same instance folder.
+        java.util.Iterator<java.util.Map.Entry<String, MinecraftProfile>> it =
+                LauncherProfiles.mainProfileJson.profiles.entrySet().iterator();
+        while (it.hasNext()) {
+            java.util.Map.Entry<String, MinecraftProfile> e = it.next();
+            if (!PROFILE_KEY.equals(e.getKey()) && ("./" + INSTANCE_DIR).equals(e.getValue().gameDir)) it.remove();
+        }
+        for (MinecraftProfile other : LauncherProfiles.mainProfileJson.profiles.values()) {
+            if ("1.7.10".equals(other.lastVersionId) && "Default".equals(other.name)) {
+                other.name = "Minecraft 1.21.11";
+                other.lastVersionId = "1.21.11";
+            }
         }
         // Only swap between our two layouts, a layout the player picked stays.
         if (profile.controlFile == null || CONTROL_FILE.equals(profile.controlFile) || CONTROL_FILE_TC.equals(profile.controlFile)) {

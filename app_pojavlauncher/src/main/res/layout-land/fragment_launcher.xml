@@ -144,6 +144,16 @@
                 android:textColor="@color/aw_muted"
                 android:textSize="12sp" />
 
+            <Button
+                android:id="@+id/aw_account_btn"
+                style="@style/AwSmallButton"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginStart="0dp"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical|start"
+                android:text="@string/aw_account_none" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

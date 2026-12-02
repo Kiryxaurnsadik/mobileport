@@ -73,19 +73,36 @@ import java.util.Locale;
 
 public class LauncherActivity extends BaseActivity {
 
-    /** Launcher UI zoom from the "Масштаб интерфейса" setting, 70 to 130 percent. */
-    @Override
-    protected void attachBaseContext(Context newBase) {
-        int percent = androidx.preference.PreferenceManager.getDefaultSharedPreferences(newBase)
-                .getInt("atlantworld_ui_scale", 100);
-        if (percent < 70 || percent > 130 || percent == 100) {
-            super.attachBaseContext(newBase);
-            return;
-        }
-        android.content.res.Configuration config = new android.content.res.Configuration(newBase.getResources().getConfiguration());
-        config.densityDpi = Math.round(config.densityDpi * percent / 100f);
-        super.attachBaseContext(newBase.createConfigurationContext(config));
+    private static final String PREF_UI_SCALE = "atlantworld_ui_scale";
+
+    /** Restart the screen when "Масштаб интерфейса" changes, so the new zoom applies right away. */
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener mUiScaleListener = (prefs, key) -> {
+        if (PREF_UI_SCALE.equals(key)) recreate();
+    };
+
+    /**
+     * Launcher UI zoom, 70 to 130 percent. AppCompat rebuilds the base context from the
+     * application configuration, so the density is patched on the activity resources instead.
+     */
+    private void applyUiScale() {
+        int percent = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+                .getInt(PREF_UI_SCALE, 100);
+        if (percent < 70 || percent > 130) percent = 100;
+        android.content.res.Resources res = getResources();
+        android.util.DisplayMetrics system = android.content.res.Resources.getSystem().getDisplayMetrics();
+        android.util.DisplayMetrics metrics = res.getDisplayMetrics();
+        android.content.res.Configuration config = res.getConfiguration();
+        int dpi = Math.round(system.densityDpi * percent / 100f);
+        float density = dpi / 160f;
+        if (metrics.densityDpi == dpi && config.densityDpi == dpi) return;
+        metrics.densityDpi = dpi;
+        metrics.density = density;
+        metrics.scaledDensity = density * config.fontScale;
+        config.densityDpi = dpi;
+        //noinspection deprecation
+        res.updateConfiguration(config, metrics);
     }
+
     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
 
     public final ActivityResultLauncher<Object> modInstallerLauncher =
@@ -154,6 +171,12 @@ public class LauncherActivity extends BaseActivity {
         public void onFragmentResumed(@NonNull FragmentManager fm, @NonNull Fragment f) {
             mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), f instanceof MainMenuFragment
                     ? R.drawable.ic_menu_settings : R.drawable.ic_menu_home));
+            // The home card has its own account and settings buttons, so the top bar only shows elsewhere.
+            if (f.getParentFragment() == null) {
+                int topBar = f instanceof MainMenuFragment ? View.GONE : View.VISIBLE;
+                mAccountSpinner.setVisibility(topBar);
+                mSettingsButton.setVisibility(topBar);
+            }
         }
     };
 
@@ -303,6 +326,9 @@ public class LauncherActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        applyUiScale();
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+                .registerOnSharedPreferenceChangeListener(mUiScaleListener);
         setContentView(R.layout.activity_pojav_launcher);
         FragmentManager fragmentManager = getSupportFragmentManager();
         // If we don't have a back stack root yet...
@@ -386,6 +412,8 @@ public class LauncherActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+                .unregisterOnSharedPreferenceChangeListener(mUiScaleListener);
         mProgressLayout.cleanUpObservers();
         ProgressKeeper.removeTaskCountListener(mProgressLayout);
         ProgressKeeper.removeTaskCountListener(mProgressServiceKeeper);
