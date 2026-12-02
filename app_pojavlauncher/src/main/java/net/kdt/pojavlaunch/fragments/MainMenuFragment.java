@@ -124,12 +124,6 @@ public class MainMenuFragment extends Fragment {
     }
 
     @Override
-    public void onResume() {
-        super.onResume();
-        refreshAccountButton();
-    }
-
-    @Override
     public void onPause() {
         super.onPause();
         if (mAccountButton != null) mAccountButton.removeCallbacks(mAccountRefresher);
@@ -326,6 +320,7 @@ public class MainMenuFragment extends Fragment {
     public void onResume() {
         super.onResume();
         mVersionSpinner.reloadProfiles();
+        refreshAccountButton();
     }
 
     private static class NewsAdapter extends RecyclerView.Adapter<NewsAdapter.Holder> {
