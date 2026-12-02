@@ -153,6 +153,7 @@ public class MainMenuFragment extends Fragment {
         java.util.List<String> names = spinner.getAccountNames();
         AlertDialog.Builder builder = new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.aw_account_pick)
+                .setPositiveButton(R.string.aw_account_add, (d, w) -> ExtraCore.setValue(ExtraConstants.SELECT_AUTH_METHOD, true))
                 .setNegativeButton(android.R.string.cancel, null);
         if (names.isEmpty()) {
             builder.setMessage(R.string.aw_account_empty);

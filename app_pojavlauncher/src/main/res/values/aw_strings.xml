@@ -55,4 +55,8 @@
     <string name="aw_account_empty" translatable="false">Аккаунтов пока нет. Войдите через Microsoft / Xbox или введите ник ниже.</string>
     <string name="aw_account_delete" translatable="false">Удалить текущий</string>
     <string name="aw_account_delete_confirm" translatable="false">Удалить аккаунт %1$s с этого устройства?</string>
+    <string name="aw_login_title" translatable="false">Вход в AtlantWorld</string>
+    <string name="aw_login_message" translatable="false">Введите ник для игры или войдите через Microsoft / Xbox.</string>
+    <string name="aw_login_done" translatable="false">Аккаунт выбран, нажмите «Играть»</string>
+    <string name="aw_account_add" translatable="false">Добавить</string>
 </resources>

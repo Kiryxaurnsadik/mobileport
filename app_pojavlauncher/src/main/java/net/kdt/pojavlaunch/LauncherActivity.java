@@ -192,9 +192,48 @@ public class LauncherActivity extends BaseActivity {
         // Allow starting the add account only from the main menu, should it be moved to fragment itself ?
         if(!(fragment instanceof MainMenuFragment)) return false;
 
-        Tools.swapFragment(this, SelectAuthFragment.class, SelectAuthFragment.TAG, null);
+        runOnUiThread(this::showLoginDialog);
         return false;
     };
+
+    /** AtlantWorld login: a nickname right away, or Microsoft / Xbox. Replaces the stock auth picker screen. */
+    private void showLoginDialog() {
+        if (isFinishing()) return;
+        android.widget.EditText nick = new android.widget.EditText(this);
+        nick.setHint(R.string.aw_nick_hint);
+        nick.setSingleLine(true);
+        nick.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(16)});
+        nick.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(nick);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.aw_login_title)
+                .setMessage(R.string.aw_login_message)
+                .setView(box)
+                .setPositiveButton(R.string.aw_nick_apply, null)
+                .setNeutralButton(R.string.aw_microsoft, (d, w) ->
+                        Tools.swapFragment(this, MicrosoftLoginFragment.class, MicrosoftLoginFragment.TAG, null))
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String name = nick.getText().toString().trim();
+            if (!name.matches("^[a-zA-Z0-9_]{3,16}$")) {
+                nick.setError(getString(R.string.aw_nick_bad));
+                return;
+            }
+            if (new File(Tools.DIR_ACCOUNT_NEW, name + ".json").exists()) {
+                mAccountSpinner.selectAccountByName(name);
+            } else {
+                ExtraCore.setValue(ExtraConstants.MOJANG_LOGIN_TODO, new String[]{name, ""});
+            }
+            Toast.makeText(this, R.string.aw_login_done, Toast.LENGTH_SHORT).show();
+            dialog.dismiss();
+        }));
+        dialog.show();
+    }
 
     /* Listener for the settings fragment */
     private final View.OnClickListener mSettingButtonListener = v -> {
