@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aw_unofficial_badge" translatable="false">Неофициальный порт</string>
+    <string name="aw_unofficial_line" translatable="false">Неофициальный мобильный порт. Не связан с командой AtlantWorld. Поддержка порта: Discord kirillburnside</string>
+    <string name="aw_support_discord" translatable="false">kirillburnside</string>
+    <string name="aw_problems" translatable="false">Проблемы с лаунчером?</string>
+    <string name="aw_support_title" translatable="false">Техническая поддержка</string>
+    <string name="aw_support_text" translatable="false">Это неофициальный порт лаунчера AtlantWorld для Android. Поддержка AtlantWorld им не занимается, поэтому не пишите им о проблемах мобильной версии.\n\nЕсли лаунчер не запускается, не скачивает файлы или игра вылетает, напишите автору порта в Discord: kirillburnside. Приложите логи (кнопка ниже).</string>
+    <string name="aw_copy_discord" translatable="false">Скопировать ник Discord</string>
+    <string name="aw_copied" translatable="false">Ник kirillburnside скопирован</string>
+    <string name="aw_share_logs" translatable="false">Отправить логи</string>
+    <string name="aw_news_title" translatable="false">Новости из Discord</string>
+    <string name="aw_news_error" translatable="false">Не удалось загрузить новости</string>
+    <string name="aw_game_title" translatable="false">Игра</string>
+    <string name="aw_game_subtitle" translatable="false">Войдите в аккаунт сверху и запускайте игру</string>
+    <string name="aw_play" translatable="false">Играть</string>
+    <string name="aw_mods_folder" translatable="false">Папка с модами</string>
+    <string name="aw_controls" translatable="false">Управление</string>
+    <string name="aw_addons" translatable="false">Дополнения</string>
+    <string name="aw_settings" translatable="false">Настройки</string>
+    <string name="aw_online" translatable="false">Онлайн сервера</string>
+    <string name="aw_online_count" translatable="false">%d чел.</string>
+    <string name="aw_online_unknown" translatable="false">нет данных</string>
+    <string name="aw_footer" translatable="false">Неофициальный порт · поддержка: Discord kirillburnside · основан на Amethyst (LGPL-3.0)</string>
+    <string name="aw_progress_manifest" translatable="false">AtlantWorld: проверяю обновления сборки</string>
+    <string name="aw_progress_download" translatable="false">AtlantWorld: скачиваю %s</string>
+    <string name="aw_progress_unpack" translatable="false">AtlantWorld: распаковываю %s</string>
+    <string name="aw_progress_done" translatable="false">AtlantWorld: сборка готова</string>
+    <string name="aw_update_failed" translatable="false">Не удалось обновить сборку: %s</string>
+    <string name="aw_update_failed_offline" translatable="false">Сервер лаунчера недоступен, запускаю уже скачанную сборку</string>
+    <string name="aw_command_hint" translatable="false">Команда в чат, например /sit (необязательно)</string>
+    <string name="aw_addons_subtitle" translatable="false">Дополнительные моды для игры</string>
+    <string name="aw_addon_installed" translatable="false">Установлено: %s</string>
+    <string name="aw_addon_removed" translatable="false">Удалено: %s</string>
+    <string name="aw_addons_error" translatable="false">Список дополнений недоступен</string>
+    <string name="aw_install_first" translatable="false">Сначала нажмите «Играть», чтобы скачать сборку</string>
+    <string name="aw_pref_category" translatable="false">AtlantWorld (неофициальный порт)</string>
+    <string name="aw_pref_sodium_title" translatable="false">Sodium и Iris (экспериментально)</string>
+    <string name="aw_pref_sodium_summary" translatable="false">По умолчанию эти моды не ставятся: на телефонах они часто дают вылеты и артефакты. Включите, если ваш телефон их тянет.</string>
+    <string name="aw_pref_lite_title" translatable="false">Режим оптимизации</string>
+    <string name="aw_pref_lite_summary" translatable="false">Дальность прорисовки 6, без облаков и лишних частиц, ограничение 60 FPS. Применяется при каждом запуске.</string>
+    <string name="aw_pref_tc_title" translatable="false">Управление как в Bedrock</string>
+    <string name="aw_pref_tc_summary" translatable="false">Ставит мод TouchController: джойстик, прыжок, присед и остальное как в Bedrock, всё настраивается прямо в игре. Кнопки AtlantWorld (F, команды, голос) остаются поверх. Если выключить, используется полная раскладка лаунчера.</string>
+</resources>
