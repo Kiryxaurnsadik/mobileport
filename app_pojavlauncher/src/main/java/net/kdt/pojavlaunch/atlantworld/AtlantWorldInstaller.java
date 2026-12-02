@@ -1,0 +1,413 @@
+package net.kdt.pojavlaunch.atlantworld;
+
+import android.util.Log;
+
+import com.kdt.mcgui.ProgressLayout;
+
+import net.kdt.pojavlaunch.R;
+import net.kdt.pojavlaunch.Tools;
+import net.kdt.pojavlaunch.modloaders.FabriclikeUtils;
+import net.kdt.pojavlaunch.prefs.LauncherPreferences;
+import net.kdt.pojavlaunch.progresskeeper.ProgressKeeper;
+import net.kdt.pojavlaunch.utils.DownloadUtils;
+import net.kdt.pojavlaunch.utils.FileUtils;
+import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
+import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Enumeration;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+/**
+ * Downloads the same client files the AtlantWorld PC launcher uses
+ * (launcher.atlantworld.com/meta/manifest) into one instance and makes a profile for it.
+ * This is an unofficial port; it does not use the PC launcher's launch token.
+ */
+public final class AtlantWorldInstaller {
+    public static final String TAG = "AtlantWorldInstaller";
+    public static final String API = "https://launcher.atlantworld.com";
+    public static final String PROFILE_KEY = "atlantworld";
+    public static final String INSTANCE_DIR = "custom_instances/atlantworld";
+    public static final String CONTROL_FILE = "atlantworld.json";
+    public static final String PREF_ALLOW_SODIUM = "atlantworld_allow_sodium";
+    public static final String PREF_LITE_MODE = "atlantworld_lite_mode";
+    public static final String PREF_TOUCHCONTROLLER = "atlantworld_touchcontroller";
+    public static final String CONTROL_FILE_TC = "atlantworld_tc.json";
+    /** Client-only performance mods from Modrinth that run fine without Sodium. */
+    private static final String[] PERF_MODS = {"lithium", "dynamic-fps"};
+    /** Bedrock-style touch controls drawn in game, with their Kotlin runtime. */
+    private static final String[] TOUCH_MODS = {"touchcontroller", "fabric-language-kotlin"};
+    private static final String[][] LITE_OPTIONS = {
+            {"renderDistance", "6"},
+            {"simulationDistance", "5"},
+            {"graphicsMode", "0"},
+            {"renderClouds", "\"false\""},
+            {"particles", "2"},
+            {"entityShadows", "false"},
+            {"biomeBlendRadius", "0"},
+            {"mipmapLevels", "0"},
+            {"ao", "false"},
+            {"maxFps", "60"},
+            {"enableVsync", "false"},
+            {"entityDistanceScaling", "0.75"},
+    };
+
+    private static final String FALLBACK_MC = "1.21.11";
+    private static final String FALLBACK_LOADER = "0.19.3";
+    private static final String STATE_FILE = ".atlantworld-state.json";
+    /** Amethyst renderers do not handle these well, they are skipped unless the user turns them on. */
+    private static final String[] RISKY_MODS = {"sodium", "iris"};
+
+    private AtlantWorldInstaller() {}
+
+    public static File getInstanceDir() {
+        return new File(Tools.DIR_GAME_HOME, INSTANCE_DIR);
+    }
+
+    public static boolean isInstalled() {
+        LauncherProfiles.load();
+        MinecraftProfile profile = LauncherProfiles.mainProfileJson.profiles.get(PROFILE_KEY);
+        return profile != null && new File(getInstanceDir(), STATE_FILE).isFile();
+    }
+
+    public static boolean isAtlantWorldSelected() {
+        String current = LauncherPreferences.DEFAULT_PREF.getString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, null);
+        return PROFILE_KEY.equals(current);
+    }
+
+    /**
+     * Brings the instance up to date with the server manifest. Safe to call before every launch:
+     * archives whose hash did not change are skipped.
+     * @return the version id to launch
+     */
+    public static synchronized String installOrUpdate() throws IOException {
+        try {
+            return run();
+        } catch (JSONException e) {
+            throw new IOException("Bad manifest from " + API, e);
+        } finally {
+            ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
+        }
+    }
+
+    private static String run() throws IOException, JSONException {
+        progress(0, R.string.aw_progress_manifest);
+        JSONObject manifest = new JSONObject(DownloadUtils.downloadString(API + "/meta/manifest"));
+
+        String mcVersion = FALLBACK_MC;
+        String loaderVersion = FALLBACK_LOADER;
+        JSONObject libraries = manifest.optJSONObject("libraries");
+        if (libraries != null) {
+            Pattern intermediary = Pattern.compile("^intermediary-(.+)\\.jar$");
+            Pattern loader = Pattern.compile("^fabric-loader-(.+)\\.jar$");
+            for (Iterator<String> it = libraries.keys(); it.hasNext(); ) {
+                String name = it.next();
+                Matcher m = intermediary.matcher(name);
+                if (m.matches()) mcVersion = m.group(1);
+                m = loader.matcher(name);
+                if (m.matches()) loaderVersion = m.group(1);
+            }
+        }
+
+        String versionId = installFabric(mcVersion, loaderVersion);
+
+        File instance = getInstanceDir();
+        FileUtils.ensureDirectory(instance);
+        File stateFile = new File(instance, STATE_FILE);
+        JSONObject state = stateFile.isFile() ? new JSONObject(Tools.read(stateFile)) : new JSONObject();
+        state.put("mc_version", mcVersion);
+        boolean allowRisky = LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_ALLOW_SODIUM, false);
+        String stateKey = "mods_allow_risky";
+        boolean riskyChanged = state.optBoolean(stateKey, false) != allowRisky;
+
+        JSONObject zips = manifest.getJSONObject("zips");
+        String[] order = {"mods.zip", "config.zip", "other.zip", "resourcepacks.zip"};
+        int step = 0;
+        for (String zipName : order) {
+            step++;
+            JSONObject zip = zips.optJSONObject(zipName);
+            if (zip == null) continue;
+            String sha256 = zip.getString("sha256").toLowerCase(Locale.ROOT);
+            boolean unchanged = sha256.equals(state.optString(zipName));
+            if (zipName.equals("mods.zip") && (riskyChanged || !modsPresent(instance, state))) unchanged = false;
+            if (unchanged) continue;
+
+            String url = zip.getString("url");
+            if (url.startsWith("/")) url = API + url;
+            File cache = new File(Tools.DIR_CACHE, "atlantworld-" + zipName);
+            final int base = (step - 1) * 25;
+            DownloadUtils.downloadFileMonitored(url, cache, new byte[65536], (curr, max) -> {
+                int pct = max > 0 ? (int) (curr * 25L / max) : 0;
+                ProgressKeeper.submitProgress(ProgressLayout.INSTALL_MODPACK, base + pct, R.string.aw_progress_download, zipName);
+            });
+            if (!sha256.equals(sha256(cache))) {
+                //noinspection ResultOfMethodCallIgnored
+                cache.delete();
+                throw new IOException("Checksum mismatch for " + zipName);
+            }
+            progress(base + 25, R.string.aw_progress_unpack, zipName);
+            switch (zipName) {
+                case "mods.zip":
+                    state.put("mods", installMods(cache, new File(instance, "mods"), state.optJSONArray("mods"), allowRisky));
+                    state.put(stateKey, allowRisky);
+                    break;
+                case "config.zip":
+                    unzip(cache, new File(instance, "config"), true);
+                    break;
+                case "resourcepacks.zip":
+                    unzip(cache, new File(instance, "resourcepacks"), true);
+                    break;
+                case "other.zip":
+                    // Keep the player's own settings after the first install.
+                    unzip(cache, instance, false);
+                    ZipFile zf = new ZipFile(cache);
+                    try {
+                        ZipEntry servers = zf.getEntry("servers.dat");
+                        if (servers != null) copyEntry(zf, servers, new File(instance, "servers.dat"));
+                    } finally {
+                        zf.close();
+                    }
+                    break;
+            }
+            //noinspection ResultOfMethodCallIgnored
+            cache.delete();
+            state.put(zipName, sha256);
+            Tools.write(stateFile.getAbsolutePath(), state.toString());
+        }
+
+        boolean lite = LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LITE_MODE, true);
+        boolean touch = LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_TOUCHCONTROLLER, true);
+        try {
+            JSONObject wanted = new JSONObject();
+            for (String slug : PERF_MODS) wanted.put(slug, lite);
+            for (String slug : TOUCH_MODS) wanted.put(slug, touch);
+            installExtras(new File(instance, "mods"), state, wanted);
+            Tools.write(stateFile.getAbsolutePath(), state.toString());
+        } catch (IOException | JSONException e) {
+            Log.w(TAG, "Extra mods skipped", e);
+        }
+        if (lite) applyLiteOptions(new File(instance, "options.txt"));
+
+        writeProfile(versionId, touch);
+        progress(100, R.string.aw_progress_done);
+        return versionId;
+    }
+
+    private static String installFabric(String mcVersion, String loaderVersion) throws IOException, JSONException {
+        progress(0, R.string.fabric_dl_progress, "Fabric");
+        String id = "fabric-loader-" + loaderVersion + "-" + mcVersion;
+        File json = new File(Tools.DIR_HOME_VERSION, id + "/" + id + ".json");
+        if (json.isFile()) return id;
+        String fabricJson = DownloadUtils.downloadString(
+                FabriclikeUtils.FABRIC_UTILS.createJsonDownloadUrl(mcVersion, loaderVersion));
+        id = new JSONObject(fabricJson).getString("id");
+        json = new File(Tools.DIR_HOME_VERSION, id + "/" + id + ".json");
+        FileUtils.ensureParentDirectory(json);
+        Tools.write(json.getAbsolutePath(), fabricJson);
+        return id;
+    }
+
+    private static void installExtras(File modsDir, JSONObject state, JSONObject wanted) throws IOException, JSONException {
+        JSONObject extras = state.optJSONObject("extra_mods");
+        if (extras == null) extras = new JSONObject();
+        JSONArray official = state.optJSONArray("mods");
+        for (Iterator<String> it = wanted.keys(); it.hasNext(); ) {
+            String slug = it.next();
+            boolean enabled = wanted.getBoolean(slug);
+            String old = extras.optString(slug, null);
+            boolean shipped = false;
+            for (int i = 0; official != null && i < official.length(); i++) {
+                if (official.optString(i).toLowerCase(Locale.ROOT).startsWith(slug)) shipped = true;
+            }
+            if (!enabled || shipped) {
+                if (old != null) //noinspection ResultOfMethodCallIgnored
+                    new File(modsDir, old).delete();
+                extras.remove(slug);
+                continue;
+            }
+            String url = "https://api.modrinth.com/v2/project/" + slug + "/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%22"
+                    + state.optString("mc_version", FALLBACK_MC) + "%22%5D";
+            JSONArray versions = new JSONArray(DownloadUtils.downloadString(url));
+            if (versions.length() == 0) continue;
+            JSONArray files = versions.getJSONObject(0).getJSONArray("files");
+            JSONObject file = files.getJSONObject(0);
+            for (int i = 0; i < files.length(); i++) {
+                if (files.getJSONObject(i).optBoolean("primary")) file = files.getJSONObject(i);
+            }
+            String name = new File(file.getString("filename")).getName();
+            File target = new File(modsDir, name);
+            if (name.equals(old) && target.isFile()) continue;
+            if (old != null) //noinspection ResultOfMethodCallIgnored
+                new File(modsDir, old).delete();
+            progress(95, R.string.aw_progress_download, name);
+            DownloadUtils.downloadFile(file.getString("url"), target);
+            String sha1 = file.getJSONObject("hashes").optString("sha1");
+            if (!sha1.isEmpty() && !sha1.equalsIgnoreCase(digest(target, "SHA-1"))) {
+                //noinspection ResultOfMethodCallIgnored
+                target.delete();
+                throw new IOException("Checksum mismatch for " + name);
+            }
+            extras.put(slug, name);
+        }
+        state.put("extra_mods", extras);
+    }
+
+    /** Lighter video settings for phones, written on every launch while the option is on. */
+    private static void applyLiteOptions(File options) {
+        try {
+            List<String> lines = new ArrayList<>();
+            if (options.isFile()) {
+                for (String line : Tools.read(options).split("\n")) lines.add(line);
+            }
+            for (String[] kv : LITE_OPTIONS) {
+                String prefix = kv[0] + ":";
+                boolean found = false;
+                for (int i = 0; i < lines.size(); i++) {
+                    if (lines.get(i).startsWith(prefix)) {
+                        lines.set(i, prefix + kv[1]);
+                        found = true;
+                    }
+                }
+                if (!found) lines.add(prefix + kv[1]);
+            }
+            StringBuilder sb = new StringBuilder();
+            for (String line : lines) if (!line.isEmpty()) sb.append(line).append('\n');
+            Tools.write(options.getAbsolutePath(), sb.toString());
+        } catch (IOException e) {
+            Log.w(TAG, "Could not write lite options", e);
+        }
+    }
+
+    private static void writeProfile(String versionId, boolean touchController) {
+        LauncherProfiles.load();
+        MinecraftProfile profile = LauncherProfiles.mainProfileJson.profiles.get(PROFILE_KEY);
+        if (profile == null) profile = new MinecraftProfile();
+        // Only swap between our two layouts, a layout the player picked stays.
+        if (profile.controlFile == null || CONTROL_FILE.equals(profile.controlFile) || CONTROL_FILE_TC.equals(profile.controlFile)) {
+            profile.controlFile = touchController ? CONTROL_FILE_TC : CONTROL_FILE;
+        }
+        profile.name = "AtlantWorld";
+        profile.gameDir = "./" + INSTANCE_DIR;
+        profile.lastVersionId = versionId;
+        LauncherProfiles.mainProfileJson.profiles.put(PROFILE_KEY, profile);
+        LauncherProfiles.write();
+        LauncherPreferences.DEFAULT_PREF.edit()
+                .putString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, PROFILE_KEY)
+                .apply();
+    }
+
+    private static boolean modsPresent(File instance, JSONObject state) {
+        JSONArray mods = state.optJSONArray("mods");
+        if (mods == null || mods.length() == 0) return false;
+        for (int i = 0; i < mods.length(); i++) {
+            if (!new File(instance, "mods/" + mods.optString(i)).isFile()) return false;
+        }
+        return true;
+    }
+
+    private static boolean isRisky(String fileName) {
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        for (String bad : RISKY_MODS) if (lower.contains(bad)) return true;
+        return false;
+    }
+
+    private static JSONArray installMods(File zip, File modsDir, JSONArray previous, boolean allowRisky) throws IOException {
+        FileUtils.ensureDirectory(modsDir);
+        if (previous != null) {
+            for (int i = 0; i < previous.length(); i++) {
+                //noinspection ResultOfMethodCallIgnored
+                new File(modsDir, previous.optString(i)).delete();
+            }
+        }
+        JSONArray installed = new JSONArray();
+        ZipFile zf = new ZipFile(zip);
+        try {
+            Enumeration<? extends ZipEntry> entries = zf.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                if (entry.isDirectory()) continue;
+                String name = new File(entry.getName()).getName();
+                if (!name.endsWith(".jar")) continue;
+                if (!allowRisky && isRisky(name)) {
+                    Log.i(TAG, "Skipping " + name + " on mobile");
+                    continue;
+                }
+                copyEntry(zf, entry, new File(modsDir, name));
+                installed.put(name);
+            }
+        } finally {
+            zf.close();
+        }
+        return installed;
+    }
+
+    private static void unzip(File zip, File target, boolean overwrite) throws IOException {
+        FileUtils.ensureDirectory(target);
+        String root = target.getCanonicalPath() + File.separator;
+        ZipFile zf = new ZipFile(zip);
+        try {
+            Enumeration<? extends ZipEntry> entries = zf.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                File out = new File(target, entry.getName());
+                if (!out.getCanonicalPath().startsWith(root)) throw new IOException("Bad zip entry " + entry.getName());
+                if (entry.isDirectory()) {
+                    FileUtils.ensureDirectory(out);
+                    continue;
+                }
+                if (!overwrite && out.exists()) continue;
+                copyEntry(zf, entry, out);
+            }
+        } finally {
+            zf.close();
+        }
+    }
+
+    private static void copyEntry(ZipFile zf, ZipEntry entry, File out) throws IOException {
+        FileUtils.ensureParentDirectory(out);
+        try (InputStream in = zf.getInputStream(entry); FileOutputStream os = new FileOutputStream(out)) {
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) != -1) os.write(buf, 0, n);
+        }
+    }
+
+    static String sha256(File file) throws IOException {
+        return digest(file, "SHA-256");
+    }
+
+    private static String digest(File file, String algorithm) throws IOException {
+        try (InputStream in = new FileInputStream(file)) {
+            MessageDigest md = MessageDigest.getInstance(algorithm);
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) != -1) md.update(buf, 0, n);
+            StringBuilder sb = new StringBuilder();
+            for (byte b : md.digest()) sb.append(String.format(Locale.ROOT, "%02x", b));
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IOException(e);
+        }
+    }
+
+    private static void progress(int pct, int res, Object... args) {
+        ProgressKeeper.submitProgress(ProgressLayout.INSTALL_MODPACK, pct, res, args);
+    }
+}

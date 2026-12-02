@@ -80,6 +80,8 @@ public class AsyncAssetManager {
                     Tools.copyAssetFile(ctx, "default.json", Tools.CTRLMAP_PATH, false);
                 }
 
+                Tools.copyAssetFile(ctx, "atlantworld.json", Tools.CTRLMAP_PATH, false);
+                Tools.copyAssetFile(ctx, "atlantworld_tc.json", Tools.CTRLMAP_PATH, false);
                 Tools.copyAssetFile(ctx, "launcher_profiles.json", Tools.DIR_GAME_NEW, false);
                 Tools.copyAssetFile(ctx,"resolv.conf",Tools.DIR_DATA, false);
             } catch (IOException e) {

@@ -1,46 +1,65 @@
 package net.kdt.pojavlaunch.fragments;
 
-import static net.kdt.pojavlaunch.Tools.dialogOnUiThread;
-import static net.kdt.pojavlaunch.Tools.hasMods;
 import static net.kdt.pojavlaunch.Tools.hasNoOnlineProfileDialog;
 import static net.kdt.pojavlaunch.Tools.hasOnlineProfile;
 import static net.kdt.pojavlaunch.Tools.openPath;
-import static net.kdt.pojavlaunch.Tools.runOnUiThread;
 import static net.kdt.pojavlaunch.Tools.shareLog;
 
-import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageButton;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.kdt.mcgui.mcVersionSpinner;
 
 import net.kdt.pojavlaunch.CustomControlsActivity;
+import net.kdt.pojavlaunch.PojavApplication;
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
+import net.kdt.pojavlaunch.atlantworld.AddonsDialog;
+import net.kdt.pojavlaunch.atlantworld.AtlantWorldApi;
+import net.kdt.pojavlaunch.atlantworld.AtlantWorldInstaller;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
-import net.kdt.pojavlaunch.modloaders.LWJGL3ifyUtils;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
 import net.kdt.pojavlaunch.progresskeeper.ProgressKeeper;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
 import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
 
 import java.io.File;
+import java.io.IOException;
+import java.text.DateFormat;
+import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
+/** Home screen styled after the AtlantWorld PC launcher. */
 public class MainMenuFragment extends Fragment {
     public static final String TAG = "MainMenuFragment";
+    private static final String URL_WIKI = "https://wiki.atlantworld.com";
+    private static final String URL_DISCORD = "https://discord.gg/atlantworld";
+    private static final String URL_TELEGRAM = "https://t.me/atlantworld";
 
     private mcVersionSpinner mVersionSpinner;
+    private Button mPlayButton;
+    private TextView mOnlineCount;
+    private TextView mNewsStatus;
+    private final NewsAdapter mNewsAdapter = new NewsAdapter();
 
     public MainMenuFragment(){
         super(R.layout.fragment_launcher);
@@ -48,58 +67,142 @@ public class MainMenuFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        Button mNewsButton = view.findViewById(R.id.news_button);
-        Button mDiscordButton = view.findViewById(R.id.discord_button);
-        Button mCustomControlButton = view.findViewById(R.id.custom_control_button);
-        Button mInstallJarButton = view.findViewById(R.id.install_jar_button);
-        Button mShareLogsButton = view.findViewById(R.id.share_logs_button);
-        Button mOpenDirectoryButton = view.findViewById(R.id.open_files_button);
-
-        ImageButton mEditProfileButton = view.findViewById(R.id.edit_profile_button);
-        Button mPlayButton = view.findViewById(R.id.play_button);
         mVersionSpinner = view.findViewById(R.id.mc_version_spinner);
+        mPlayButton = view.findViewById(R.id.play_button);
+        mOnlineCount = view.findViewById(R.id.aw_online_count);
+        mNewsStatus = view.findViewById(R.id.aw_news_status);
+        ImageButton editProfileButton = view.findViewById(R.id.edit_profile_button);
 
-        mNewsButton.setOnClickListener(v -> Tools.openURL(requireActivity(), Tools.URL_HOME));
-        mDiscordButton.setOnClickListener(v -> Tools.openURL(requireActivity(), getString(R.string.discord_invite)));
-        mCustomControlButton.setOnClickListener(v -> startActivity(new Intent(requireContext(), CustomControlsActivity.class)));
-        if (hasOnlineProfile()) {
-            mInstallJarButton.setOnClickListener(v -> runInstallerWithConfirmation(false));
-            mInstallJarButton.setOnLongClickListener(v -> {
-                runInstallerWithConfirmation(true);
-                return true;
-            });
-        } else mInstallJarButton.setOnClickListener(v -> hasNoOnlineProfileDialog(requireActivity()));
-        mEditProfileButton.setOnClickListener(v -> mVersionSpinner.openProfileEditor(requireActivity()));
-
-        mPlayButton.setOnClickListener(v -> {
-            if (Tools.hasMods("sodium") && !(LauncherPreferences.DEFAULT_PREF.getBoolean("sodium_override", false))) {
-                AlertDialog sodiumWarningDialog = new AlertDialog.Builder(requireContext())
-                        .setTitle(R.string.sodium_warning_title)
-                        .setMessage(R.string.sodium_warning_message)
-                        .setNeutralButton(R.string.delete_sodium, (d,w)-> {
-                            Tools.deleteSodiumMods();
-                            ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true);
-                        })
-                        .create();
-                sodiumWarningDialog.show();
-            } else ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true);
+        view.findViewById(R.id.aw_wiki_btn).setOnClickListener(v -> Tools.openURL(requireActivity(), URL_WIKI));
+        view.findViewById(R.id.aw_discord_btn).setOnClickListener(v -> Tools.openURL(requireActivity(), URL_DISCORD));
+        view.findViewById(R.id.aw_telegram_btn).setOnClickListener(v -> Tools.openURL(requireActivity(), URL_TELEGRAM));
+        view.findViewById(R.id.aw_problems_btn).setOnClickListener(v -> showSupportDialog());
+        view.findViewById(R.id.aw_footer).setOnClickListener(v -> showSupportDialog());
+        view.findViewById(R.id.aw_controls_btn).setOnClickListener(v -> startActivity(new Intent(requireContext(), CustomControlsActivity.class)));
+        view.findViewById(R.id.aw_settings_btn).setOnClickListener(v -> {
+            View settings = requireActivity().findViewById(R.id.setting_button);
+            if (settings != null) settings.performClick();
         });
-
-        mShareLogsButton.setOnClickListener((v) -> shareLog(requireContext()));
-
-        mOpenDirectoryButton.setOnClickListener((v)-> {
-            if (Tools.isDemoProfile(v.getContext())){ // Say a different message when on demo profile since they might see the hidden demo folder
-                hasNoOnlineProfileDialog(getActivity(), getString(R.string.demo_unsupported), getString(R.string.change_account));
-            } else if (!hasOnlineProfile()) { // Otherwise display the generic pop-up to log in
+        view.findViewById(R.id.aw_addons_btn).setOnClickListener(v -> {
+            if (!AtlantWorldInstaller.isInstalled()) {
+                Toast.makeText(requireContext(), R.string.aw_install_first, Toast.LENGTH_LONG).show();
+                return;
+            }
+            new AddonsDialog(requireActivity()).show();
+        });
+        view.findViewById(R.id.aw_mods_folder_btn).setOnClickListener(v -> {
+            if (!hasOnlineProfile()) {
                 hasNoOnlineProfileDialog(requireActivity());
-            } else openPath(v.getContext(), getCurrentProfileDirectory(), false);
-
+                return;
+            }
+            File mods = new File(getCurrentProfileDirectory(), "mods");
+            //noinspection ResultOfMethodCallIgnored
+            mods.mkdirs();
+            openPath(v.getContext(), mods, false);
         });
+        editProfileButton.setOnClickListener(v -> mVersionSpinner.openProfileEditor(requireActivity()));
+        mPlayButton.setOnClickListener(v -> onPlay());
 
+        RecyclerView news = view.findViewById(R.id.aw_news_list);
+        news.setLayoutManager(new LinearLayoutManager(requireContext()));
+        news.setAdapter(mNewsAdapter);
+        loadNews();
+        loadOnline();
+        showUnofficialNoticeOnce();
+    }
 
-        mNewsButton.setOnLongClickListener((v)->{
-            Tools.swapFragment(requireActivity(), GamepadMapperFragment.class, GamepadMapperFragment.TAG, null);
-            return true;
+    private void showUnofficialNoticeOnce() {
+        if (LauncherPreferences.DEFAULT_PREF.getBoolean("atlantworld_notice_shown", false)) return;
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.aw_unofficial_badge)
+                .setMessage(R.string.aw_support_text)
+                .setCancelable(false)
+                .setPositiveButton(android.R.string.ok, (d, w) ->
+                        LauncherPreferences.DEFAULT_PREF.edit().putBoolean("atlantworld_notice_shown", true).apply())
+                .show();
+    }
+
+    private void onPlay() {
+        if (ProgressKeeper.getTaskCount() > 0) {
+            Toast.makeText(requireContext(), R.string.tasks_ongoing, Toast.LENGTH_LONG).show();
+            return;
+        }
+        String current = LauncherPreferences.DEFAULT_PREF.getString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, null);
+        boolean wantsAtlantWorld = current == null || AtlantWorldInstaller.PROFILE_KEY.equals(current)
+                || !AtlantWorldInstaller.isInstalled();
+        if (!wantsAtlantWorld) {
+            ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true);
+            return;
+        }
+        mPlayButton.setEnabled(false);
+        Context appContext = requireContext().getApplicationContext();
+        PojavApplication.sExecutorService.execute(() -> {
+            String error = null;
+            boolean canLaunch = true;
+            try {
+                AtlantWorldInstaller.installOrUpdate();
+            } catch (IOException e) {
+                if (AtlantWorldInstaller.isInstalled()) error = appContext.getString(R.string.aw_update_failed_offline);
+                else {
+                    error = appContext.getString(R.string.aw_update_failed, e.getMessage());
+                    canLaunch = false;
+                }
+            }
+            final String message = error;
+            final boolean launch = canLaunch;
+            Tools.runOnUiThread(() -> {
+                if (mPlayButton != null) mPlayButton.setEnabled(true);
+                if (message != null) Toast.makeText(appContext, message, Toast.LENGTH_LONG).show();
+                if (mVersionSpinner != null) mVersionSpinner.reloadProfiles();
+                if (launch) ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true);
+            });
+        });
+    }
+
+    private void showSupportDialog() {
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.aw_support_title)
+                .setMessage(R.string.aw_support_text)
+                .setPositiveButton(R.string.aw_copy_discord, (d, w) -> {
+                    ClipboardManager cm = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                    cm.setPrimaryClip(ClipData.newPlainText("Discord", getString(R.string.aw_support_discord)));
+                    Toast.makeText(requireContext(), R.string.aw_copied, Toast.LENGTH_SHORT).show();
+                })
+                .setNeutralButton(R.string.aw_share_logs, (d, w) -> shareLog(requireContext()))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void loadNews() {
+        PojavApplication.sExecutorService.execute(() -> {
+            List<AtlantWorldApi.NewsItem> items;
+            try {
+                items = AtlantWorldApi.fetchNews();
+            } catch (IOException e) {
+                items = null;
+            }
+            final List<AtlantWorldApi.NewsItem> result = items;
+            Tools.runOnUiThread(() -> {
+                if (!isAdded()) return;
+                if (result == null || result.isEmpty()) {
+                    mNewsStatus.setVisibility(View.VISIBLE);
+                    mNewsStatus.setText(R.string.aw_news_error);
+                    return;
+                }
+                mNewsStatus.setVisibility(View.GONE);
+                mNewsAdapter.setItems(result);
+            });
+        });
+    }
+
+    private void loadOnline() {
+        PojavApplication.sExecutorService.execute(() -> {
+            String host = AtlantWorldApi.fetchServerAddress();
+            int online = AtlantWorldApi.pingOnline(host, 25565);
+            Tools.runOnUiThread(() -> {
+                if (!isAdded()) return;
+                mOnlineCount.setText(online >= 0 ? getString(R.string.aw_online_count, online) : getString(R.string.aw_online_unknown));
+            });
         });
     }
 
@@ -118,10 +221,43 @@ public class MainMenuFragment extends Fragment {
         mVersionSpinner.reloadProfiles();
     }
 
-    private void runInstallerWithConfirmation(boolean isCustomArgs) {
-        if (ProgressKeeper.getTaskCount() == 0)
-            Tools.installMod(requireActivity(), isCustomArgs);
-        else
-            Toast.makeText(requireContext(), R.string.tasks_ongoing, Toast.LENGTH_LONG).show();
+    private static class NewsAdapter extends RecyclerView.Adapter<NewsAdapter.Holder> {
+        private final List<AtlantWorldApi.NewsItem> mItems = new ArrayList<>();
+
+        @SuppressWarnings("NotifyDataSetChanged")
+        void setItems(List<AtlantWorldApi.NewsItem> items) {
+            mItems.clear();
+            mItems.addAll(items);
+            notifyDataSetChanged();
+        }
+
+        @NonNull
+        @Override
+        public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            return new Holder(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_aw_news, parent, false));
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull Holder holder, int position) {
+            AtlantWorldApi.NewsItem item = mItems.get(position);
+            holder.title.setText(item.title);
+            holder.text.setText(item.text);
+            holder.date.setText(item.timestamp > 0 ? DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(item.timestamp)) : "");
+        }
+
+        @Override
+        public int getItemCount() {
+            return mItems.size();
+        }
+
+        static class Holder extends RecyclerView.ViewHolder {
+            final TextView title, text, date;
+            Holder(View v) {
+                super(v);
+                title = v.findViewById(R.id.aw_news_item_title);
+                text = v.findViewById(R.id.aw_news_item_text);
+                date = v.findViewById(R.id.aw_news_item_date);
+            }
+        }
     }
 }

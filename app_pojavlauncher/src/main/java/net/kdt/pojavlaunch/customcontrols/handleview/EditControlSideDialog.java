@@ -59,7 +59,7 @@ public class EditControlSideDialog extends SideDialogView {
             internalChanges = false;
         }
     };
-    private EditText mNameEditText, mWidthEditText, mHeightEditText;
+    private EditText mNameEditText, mWidthEditText, mHeightEditText, mCommandEditText;
     @SuppressLint("UseSwitchCompatOrMaterialCode")
     private Switch mToggleSwitch, mPassthroughSwitch, mSwipeableSwitch, mForwardLockSwitch, mAbsoluteTrackingSwitch;
     private Spinner mOrientationSpinner;
@@ -160,6 +160,8 @@ public class EditControlSideDialog extends SideDialogView {
         mAbsoluteTrackingSwitch.setVisibility(GONE);
 
         mNameEditText.setText(data.name);
+        mCommandEditText.setVisibility(View.VISIBLE);
+        mCommandEditText.setText(data.command == null ? "" : data.command);
         mWidthEditText.setText(String.valueOf(data.getWidth()));
         mHeightEditText.setText(String.valueOf(data.getHeight()));
 
@@ -224,6 +226,7 @@ public class EditControlSideDialog extends SideDialogView {
 
         mNameTextView.setVisibility(GONE);
         mNameEditText.setVisibility(GONE);
+        mCommandEditText.setVisibility(GONE);
 
         mCornerRadiusTextView.setVisibility(GONE);
         mCornerRadiusSeekbar.setVisibility(GONE);
@@ -292,6 +295,7 @@ public class EditControlSideDialog extends SideDialogView {
 
     private void bindLayout() {
         mNameEditText = mDialogContent.findViewById(R.id.editName_editText);
+        mCommandEditText = mDialogContent.findViewById(R.id.editCommand_editText);
         mWidthEditText = mDialogContent.findViewById(R.id.editSize_editTextX);
         mHeightEditText = mDialogContent.findViewById(R.id.editSize_editTextY);
         mToggleSwitch = mDialogContent.findViewById(R.id.checkboxToggle);
@@ -342,6 +346,12 @@ public class EditControlSideDialog extends SideDialogView {
 
             // Cheap and unoptimized, doesn't break the abstraction layer
             mCurrentlyEditedButton.setProperties(mCurrentlyEditedButton.getProperties(), false);
+        });
+
+        mCommandEditText.addTextChangedListener((SimpleTextWatcher) s -> {
+            if (internalChanges) return;
+            String command = s.toString().trim();
+            mCurrentlyEditedButton.getProperties().command = command.isEmpty() ? null : command;
         });
 
         mWidthEditText.addTextChangedListener((SimpleTextWatcher) s -> {

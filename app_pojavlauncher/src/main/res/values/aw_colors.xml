@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="aw_bg">#0B0B0D</color>
+    <color name="aw_card">#141416</color>
+    <color name="aw_button">#1C1C1F</color>
+    <color name="aw_stroke">#2A2A2E</color>
+    <color name="aw_orange">#F97316</color>
+    <color name="aw_green">#22C55E</color>
+    <color name="aw_muted">#8A8A93</color>
+    <color name="aw_discord">#5865F2</color>
+    <color name="aw_telegram">#0088CC</color>
+</resources>

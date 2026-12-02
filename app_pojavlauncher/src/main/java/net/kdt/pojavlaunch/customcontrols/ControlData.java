@@ -58,6 +58,8 @@ public class ControlData {
     public String dynamicX, dynamicY;
     public boolean isToggle, passThruEnabled;
     public String name;
+    /** Chat command sent on tap, for example "/sit". Empty means a plain key button. */
+    public String command;
     public int[] keycodes;      //Should store up to 4 keys
     public float opacity;       //Alpha value from 0 to 1;
     public int bgColor;
@@ -153,6 +155,7 @@ public class ControlData {
                 controlData.isSwipeable,
                 controlData.passThruEnabled
         );
+        this.command = controlData.command;
     }
 
     public static ControlData[] getSpecialButtons() {

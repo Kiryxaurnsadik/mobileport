@@ -9,6 +9,24 @@
 
     <net.kdt.pojavlaunch.prefs.BackButtonPreference/>
 
+    <PreferenceCategory android:title="@string/aw_pref_category">
+        <androidx.preference.SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="atlantworld_touchcontroller"
+            android:title="@string/aw_pref_tc_title"
+            android:summary="@string/aw_pref_tc_summary" />
+        <androidx.preference.SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="atlantworld_lite_mode"
+            android:title="@string/aw_pref_lite_title"
+            android:summary="@string/aw_pref_lite_summary" />
+        <androidx.preference.SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="atlantworld_allow_sodium"
+            android:title="@string/aw_pref_sodium_title"
+            android:summary="@string/aw_pref_sodium_summary" />
+    </PreferenceCategory>
+
     <PreferenceCategory
         android:title="@string/preference_category_main_categories"
         >

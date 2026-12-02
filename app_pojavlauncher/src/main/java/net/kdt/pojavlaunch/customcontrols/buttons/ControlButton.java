@@ -192,6 +192,10 @@ public class ControlButton extends TextView implements ControlInterface {
 
     public void sendKeyPresses(boolean isDown){
         setActivated(isDown);
+        if(mProperties.command != null && !mProperties.command.trim().isEmpty()) {
+            if(isDown) ChatCommandSender.send(mProperties.command);
+            return;
+        }
         for(int keycode : mProperties.keycodes){
             if(keycode >= GLFW_KEY_UNKNOWN){
                 sendKeyPress(keycode, EfficientAndroidLWJGLKeycode.getLwjglChar(keycode), CallbackBridge.getCurrentMods(), isDown);
