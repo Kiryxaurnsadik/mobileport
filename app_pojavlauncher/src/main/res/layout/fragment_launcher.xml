@@ -16,6 +16,13 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <ImageView
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="10dp"
+            android:contentDescription="AtlantWorld"
+            android:src="@drawable/aw_logo" />
+
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -102,6 +109,39 @@
                 android:text="@string/aw_game_subtitle"
                 android:textColor="@color/aw_muted"
                 android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <EditText
+                    android:id="@+id/aw_nick_edit"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/aw_button"
+                    android:hint="@string/aw_nick_hint"
+                    android:imeOptions="actionDone|flagNoExtractUi"
+                    android:inputType="text"
+                    android:maxLength="16"
+                    android:maxLines="1"
+                    android:paddingHorizontal="12dp"
+                    android:textColor="@android:color/white"
+                    android:textColorHint="@color/aw_muted"
+                    android:textSize="14sp" />
+                <Button
+                    android:id="@+id/aw_nick_apply"
+                    style="@style/AwSmallButton"
+                    android:layout_height="44dp"
+                    android:text="@string/aw_nick_apply" />
+                <Button
+                    android:id="@+id/aw_microsoft_btn"
+                    style="@style/AwSmallButton"
+                    android:layout_height="44dp"
+                    android:text="@string/aw_microsoft" />
+            </LinearLayout>
 
             <Button
                 android:id="@+id/play_button"

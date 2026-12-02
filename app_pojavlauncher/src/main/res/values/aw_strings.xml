@@ -41,4 +41,12 @@
     <string name="aw_pref_lite_summary" translatable="false">Дальность прорисовки 6, без облаков и лишних частиц, ограничение 60 FPS. Применяется при каждом запуске.</string>
     <string name="aw_pref_tc_title" translatable="false">Управление как в Bedrock</string>
     <string name="aw_pref_tc_summary" translatable="false">Ставит мод TouchController: джойстик, прыжок, присед и остальное как в Bedrock, всё настраивается прямо в игре. Кнопки AtlantWorld (F, команды, голос) остаются поверх. Если выключить, используется полная раскладка лаунчера.</string>
+    <string name="aw_pref_scale_title" translatable="false">Масштаб интерфейса лаунчера, %</string>
+    <string name="aw_pref_scale_summary" translatable="false">Меньше значение, больше помещается на экран. Применяется после перезапуска лаунчера.</string>
+    <string name="aw_nick_hint" translatable="false">Введите никнейм</string>
+    <string name="aw_nick_apply" translatable="false">Войти</string>
+    <string name="aw_microsoft" translatable="false">Microsoft / Xbox</string>
+    <string name="aw_nick_bad" translatable="false">Ник: от 3 до 16 символов, только латиница, цифры и _</string>
+    <string name="aw_install_error_title" translatable="false">Не удалось подготовить игру</string>
+    <string name="aw_nick_exists" translatable="false">Такой ник уже добавлен, выберите его в списке аккаунтов сверху</string>
 </resources>

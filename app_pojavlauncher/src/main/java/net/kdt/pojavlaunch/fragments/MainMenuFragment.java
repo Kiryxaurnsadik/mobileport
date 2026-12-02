@@ -10,6 +10,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -60,6 +61,7 @@ public class MainMenuFragment extends Fragment {
     private Button mPlayButton;
     private TextView mOnlineCount;
     private TextView mNewsStatus;
+    private android.widget.EditText mNickEdit;
     private final NewsAdapter mNewsAdapter = new NewsAdapter();
 
     public MainMenuFragment(){
@@ -92,10 +94,6 @@ public class MainMenuFragment extends Fragment {
             new AddonsDialog(requireActivity()).show();
         });
         view.findViewById(R.id.aw_mods_folder_btn).setOnClickListener(v -> {
-            if (!hasOnlineProfile()) {
-                hasNoOnlineProfileDialog(requireActivity());
-                return;
-            }
             File mods = new File(getCurrentProfileDirectory(), "mods");
             //noinspection ResultOfMethodCallIgnored
             mods.mkdirs();
@@ -103,6 +101,15 @@ public class MainMenuFragment extends Fragment {
         });
         editProfileButton.setOnClickListener(v -> mVersionSpinner.openProfileEditor(requireActivity()));
         mPlayButton.setOnClickListener(v -> onPlay());
+
+        mNickEdit = view.findViewById(R.id.aw_nick_edit);
+        view.findViewById(R.id.aw_nick_apply).setOnClickListener(v -> applyNickname());
+        view.findViewById(R.id.aw_microsoft_btn).setOnClickListener(v ->
+                Tools.swapFragment(requireActivity(), MicrosoftLoginFragment.class, MicrosoftLoginFragment.TAG, null));
+        mNickEdit.setOnEditorActionListener((tv, actionId, event) -> {
+            applyNickname();
+            return true;
+        });
 
         RecyclerView news = view.findViewById(R.id.aw_news_list);
         news.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -148,22 +155,48 @@ public class MainMenuFragment extends Fragment {
             String error = null;
             boolean canLaunch = true;
             try {
-                AtlantWorldInstaller.installOrUpdate();
+                AtlantWorldInstaller.installOrUpdate(appContext);
             } catch (IOException e) {
+                Log.e(TAG, "AtlantWorld install failed", e);
                 if (AtlantWorldInstaller.isInstalled()) error = appContext.getString(R.string.aw_update_failed_offline);
                 else {
                     error = appContext.getString(R.string.aw_update_failed, e.getMessage());
                     canLaunch = false;
                 }
             }
+            if (canLaunch) {
+                LauncherPreferences.DEFAULT_PREF.edit()
+                        .putString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, AtlantWorldInstaller.PROFILE_KEY)
+                        .commit();
+            }
             final String message = error;
             final boolean launch = canLaunch;
             Tools.runOnUiThread(() -> {
                 if (mPlayButton != null) mPlayButton.setEnabled(true);
-                if (message != null) Toast.makeText(appContext, message, Toast.LENGTH_LONG).show();
+                if (message != null) {
+                    if (launch) Toast.makeText(appContext, message, Toast.LENGTH_LONG).show();
+                    else if (isAdded()) Tools.dialog(requireContext(), getString(R.string.aw_install_error_title), message);
+                }
                 if (mVersionSpinner != null) mVersionSpinner.reloadProfiles();
                 if (launch) ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true);
             });
+        });
+    }
+
+    /** Same rules as the stock local login: nickname accounts unlock after one Microsoft sign-in. */
+    private void applyNickname() {
+        String nick = mNickEdit.getText().toString().trim();
+        if (!nick.matches("^[a-zA-Z0-9_]{3,16}$")) {
+            Toast.makeText(requireContext(), R.string.aw_nick_bad, Toast.LENGTH_LONG).show();
+            return;
+        }
+        hasNoOnlineProfileDialog(requireActivity(), () -> {
+            if (new File(Tools.DIR_ACCOUNT_NEW + "/" + nick + ".json").exists()) {
+                Toast.makeText(requireContext(), R.string.aw_nick_exists, Toast.LENGTH_LONG).show();
+                return;
+            }
+            ExtraCore.setValue(ExtraConstants.MOJANG_LOGIN_TODO, new String[]{nick, ""});
+            mNickEdit.setText("");
         });
     }
 

@@ -19,7 +19,7 @@
     0,
     0
    ],
-   "name": "Прыжок",
+   "name": "▲",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
@@ -42,7 +42,7 @@
     0,
     0
    ],
-   "name": "Присесть",
+   "name": "▼",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
@@ -65,7 +65,7 @@
     0,
     0
    ],
-   "name": "Бег",
+   "name": "»",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
@@ -111,7 +111,7 @@
     0,
     0
    ],
-   "name": "Меню\nигрока",
+   "name": "👤",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
@@ -134,7 +134,7 @@
     0,
     0
    ],
-   "name": "Атака",
+   "name": "⚔",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
@@ -157,7 +157,7 @@
     0,
     0
    ],
-   "name": "Эмоции",
+   "name": "☺",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
@@ -180,7 +180,7 @@
     0,
     0
    ],
-   "name": "Чат",
+   "name": "💬",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
@@ -203,7 +203,7 @@
     0,
     0
    ],
-   "name": "Пауза",
+   "name": "❚❚",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
@@ -249,7 +249,7 @@
     0,
     0
    ],
-   "name": "Голос",
+   "name": "🎙",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
@@ -272,7 +272,7 @@
     0,
     0
    ],
-   "name": "Мик.",
+   "name": "🔇",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
@@ -341,7 +341,7 @@
     0,
     0
    ],
-   "name": "Клав.",
+   "name": "⌨",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,

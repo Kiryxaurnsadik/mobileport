@@ -10,6 +10,15 @@
     <net.kdt.pojavlaunch.prefs.BackButtonPreference/>
 
     <PreferenceCategory android:title="@string/aw_pref_category">
+        <androidx.preference.SeekBarPreference
+            android:defaultValue="100"
+            android:key="atlantworld_ui_scale"
+            android:max="130"
+            app:min="70"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            android:title="@string/aw_pref_scale_title"
+            android:summary="@string/aw_pref_scale_summary" />
         <androidx.preference.SwitchPreferenceCompat
             android:defaultValue="true"
             android:key="atlantworld_touchcontroller"
