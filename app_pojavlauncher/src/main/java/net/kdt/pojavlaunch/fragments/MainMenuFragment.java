@@ -28,6 +28,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.kdt.mcgui.mcVersionSpinner;
 
 import net.kdt.pojavlaunch.CustomControlsActivity;
+import net.kdt.pojavlaunch.LauncherActivity;
 import net.kdt.pojavlaunch.PojavApplication;
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
@@ -135,6 +136,13 @@ public class MainMenuFragment extends Fragment {
             return;
         }
         mPlayButton.setEnabled(false);
+        // Simple Voice Chat needs the microphone, ask once while the files download.
+        if (requireActivity() instanceof LauncherActivity
+                && !LauncherPreferences.DEFAULT_PREF.getBoolean("atlantworld_mic_asked", false)) {
+            LauncherActivity activity = (LauncherActivity) requireActivity();
+            LauncherPreferences.DEFAULT_PREF.edit().putBoolean("atlantworld_mic_asked", true).apply();
+            if (!activity.checkForMicrophonePermission()) activity.askForMicrophonePermission(null);
+        }
         Context appContext = requireContext().getApplicationContext();
         PojavApplication.sExecutorService.execute(() -> {
             String error = null;
