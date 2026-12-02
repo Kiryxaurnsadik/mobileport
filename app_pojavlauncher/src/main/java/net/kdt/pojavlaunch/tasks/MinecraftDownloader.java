@@ -86,7 +86,9 @@ public class MinecraftDownloader {
 
         sExecutorService.execute(() -> {
             try {
-                if(isLocalProfile || !isOnline) {
+                // Download whenever there is internet, nickname accounts included: the AtlantWorld
+                // profile inherits vanilla 1.21.11, which must be fetched on the first launch.
+                if(!isOnline) {
                     String versionMessage = realVersion; // Use provided version unless we find its a modded instance
 
                     // See if provided version is a modded version and if that version depends on another jar, check for presence of both jar's .json.
@@ -100,12 +102,12 @@ public class MinecraftDownloader {
                         versionMessage = providedJson.inheritsFrom != null ? providedJson.inheritsFrom : versionMessage;
 
                         // Ensure they're both not some 0 byte corrupted json
-                        if (providedJsonFile.length() == 0 || vanillaJsonFile.exists() && vanillaJsonFile.length() == 0){
+                        if (providedJsonFile.length() == 0 || providedJson.inheritsFrom != null && (!vanillaJsonFile.exists() || vanillaJsonFile.length() == 0)){
                             throw new RuntimeException("Minecraft "+versionMessage+ " is needed by " +realVersion); }
 
                         listener.onDownloadDone();
                     } catch (Exception e) {
-                        String tryagain = !isOnline ? "Please ensure you have an internet connection" : "Please try again on your Microsoft Account";
+                        String tryagain = !isOnline ? "Подключитесь к интернету для первой загрузки игры" : "Попробуйте ещё раз";
                         Tools.showErrorRemote(versionMessage + " is not currently installed. "+ tryagain, e);
                     }
                 }else {
