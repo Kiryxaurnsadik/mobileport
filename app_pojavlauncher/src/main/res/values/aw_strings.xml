@@ -35,8 +35,8 @@
     <string name="aw_addons_error" translatable="false">Список дополнений недоступен</string>
     <string name="aw_install_first" translatable="false">Сначала нажмите «Играть», чтобы скачать сборку</string>
     <string name="aw_pref_category" translatable="false">AtlantWorld (неофициальный порт)</string>
-    <string name="aw_pref_sodium_title" translatable="false">Sodium и Iris (экспериментально)</string>
-    <string name="aw_pref_sodium_summary" translatable="false">По умолчанию эти моды не ставятся: на телефонах они часто дают вылеты и артефакты. Включите, если ваш телефон их тянет.</string>
+    <string name="aw_pref_sodium_title" translatable="false">Шейдеры Iris (экспериментально)</string>
+    <string name="aw_pref_sodium_summary" translatable="false">По умолчанию Iris не ставится: на телефонах шейдеры часто дают вылеты и сильно нагружают. Sodium ставится всегда.</string>
     <string name="aw_pref_lite_title" translatable="false">Режим оптимизации</string>
     <string name="aw_pref_lite_summary" translatable="false">Дальность прорисовки 6, без облаков и лишних частиц, ограничение 60 FPS. Применяется при каждом запуске.</string>
     <string name="aw_pref_tc_title" translatable="false">Управление как в Bedrock</string>

@@ -79,8 +79,18 @@ public final class AtlantWorldInstaller {
     private static final String FALLBACK_MC = "1.21.11";
     private static final String FALLBACK_LOADER = "0.19.3";
     private static final String STATE_FILE = ".atlantworld-state.json";
-    /** Amethyst renderers do not handle these well, they are skipped unless the user turns them on. */
-    private static final String[] RISKY_MODS = {"sodium", "iris"};
+    /**
+     * Shaders are heavy on phones, so Iris is skipped unless the user turns it on.
+     * Sodium always stays: Better Block Entities from the official pack requires it.
+     */
+    private static final String[] RISKY_MODS = {"iris"};
+    /** Bump to make existing installs unpack mods.zip again after a change in which mods are skipped. */
+    private static final int MODS_LAYOUT = 2;
+    /**
+     * Lowest Fabric Loader the extra mods accept: current Fabric Language Kotlin (TouchController's
+     * runtime) needs 0.19.5. Loader updates are backward compatible, the official mods keep working.
+     */
+    private static final String MIN_LOADER = "0.19.5";
 
     private AtlantWorldInstaller() {}
 
@@ -135,6 +145,7 @@ public final class AtlantWorldInstaller {
             }
         }
 
+        if (compareVersions(loaderVersion, MIN_LOADER) < 0) loaderVersion = MIN_LOADER;
         String versionId = installFabric(mcVersion, loaderVersion);
 
         File instance = getInstanceDir();
@@ -155,7 +166,8 @@ public final class AtlantWorldInstaller {
             if (zip == null) continue;
             String sha256 = zip.getString("sha256").toLowerCase(Locale.ROOT);
             boolean unchanged = sha256.equals(state.optString(zipName));
-            if (zipName.equals("mods.zip") && (riskyChanged || !modsPresent(instance, state))) unchanged = false;
+            if (zipName.equals("mods.zip") && (riskyChanged || state.optInt("mods_layout") != MODS_LAYOUT
+                    || !modsPresent(instance, state))) unchanged = false;
             if (unchanged) continue;
 
             String url = zip.getString("url");
@@ -176,6 +188,7 @@ public final class AtlantWorldInstaller {
                 case "mods.zip":
                     state.put("mods", installMods(cache, new File(instance, "mods"), state.optJSONArray("mods"), allowRisky));
                     state.put(stateKey, allowRisky);
+                    state.put("mods_layout", MODS_LAYOUT);
                     break;
                 case "config.zip":
                     unzip(cache, new File(instance, "config"), true);
@@ -407,6 +420,20 @@ public final class AtlantWorldInstaller {
         LauncherPreferences.DEFAULT_PREF.edit()
                 .putString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, PROFILE_KEY)
                 .apply();
+    }
+
+    /** Compares dotted numeric versions such as 0.19.3 and 0.19.5. */
+    static int compareVersions(String a, String b) {
+        String[] x = a.split("[.+-]"), y = b.split("[.+-]");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int p = i < x.length ? parseIntSafe(x[i]) : 0, q = i < y.length ? parseIntSafe(y[i]) : 0;
+            if (p != q) return Integer.compare(p, q);
+        }
+        return 0;
+    }
+
+    private static int parseIntSafe(String s) {
+        try { return Integer.parseInt(s); } catch (NumberFormatException e) { return 0; }
     }
 
     private static boolean modsPresent(File instance, JSONObject state) {
