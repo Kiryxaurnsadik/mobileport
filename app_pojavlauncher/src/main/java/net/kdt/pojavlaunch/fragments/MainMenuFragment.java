@@ -1,6 +1,5 @@
 package net.kdt.pojavlaunch.fragments;
 
-import static net.kdt.pojavlaunch.Tools.hasNoOnlineProfileDialog;
 import static net.kdt.pojavlaunch.Tools.hasOnlineProfile;
 import static net.kdt.pojavlaunch.Tools.openPath;
 import static net.kdt.pojavlaunch.Tools.shareLog;
@@ -250,14 +249,12 @@ public class MainMenuFragment extends Fragment {
             Toast.makeText(requireContext(), R.string.aw_nick_bad, Toast.LENGTH_LONG).show();
             return;
         }
-        hasNoOnlineProfileDialog(requireActivity(), () -> {
-            if (new File(Tools.DIR_ACCOUNT_NEW + "/" + nick + ".json").exists()) {
-                Toast.makeText(requireContext(), R.string.aw_nick_exists, Toast.LENGTH_LONG).show();
-                return;
-            }
-            ExtraCore.setValue(ExtraConstants.MOJANG_LOGIN_TODO, new String[]{nick, ""});
-            mNickEdit.setText("");
-        });
+        if (new File(Tools.DIR_ACCOUNT_NEW + "/" + nick + ".json").exists()) {
+            Toast.makeText(requireContext(), R.string.aw_nick_exists, Toast.LENGTH_LONG).show();
+            return;
+        }
+        ExtraCore.setValue(ExtraConstants.MOJANG_LOGIN_TODO, new String[]{nick, ""});
+        mNickEdit.setText("");
     }
 
     private void showSupportDialog() {
