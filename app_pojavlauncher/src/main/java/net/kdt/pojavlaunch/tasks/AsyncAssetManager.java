@@ -80,8 +80,18 @@ public class AsyncAssetManager {
                     Tools.copyAssetFile(ctx, "default.json", Tools.CTRLMAP_PATH, false);
                 }
 
-                Tools.copyAssetFile(ctx, "atlantworld.json", Tools.CTRLMAP_PATH, false);
-                Tools.copyAssetFile(ctx, "atlantworld_tc.json", Tools.CTRLMAP_PATH, false);
+                // AtlantWorld layouts: replaced when the app ships a new version of them.
+                for (String layout : new String[]{"atlantworld.json", "atlantworld_tc.json"}) {
+                    String assetSha1;
+                    try (InputStream is = ctx.getAssets().open(layout)) {
+                        assetSha1 = new String(org.apache.commons.codec.binary.Hex.encodeHex(org.apache.commons.codec.digest.DigestUtils.sha1(is)));
+                    }
+                    android.content.SharedPreferences prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx);
+                    String key = "atlantworld_layout_" + layout;
+                    boolean changed = !assetSha1.equals(prefs.getString(key, ""));
+                    Tools.copyAssetFile(ctx, layout, Tools.CTRLMAP_PATH, changed);
+                    if (changed) prefs.edit().putString(key, assetSha1).apply();
+                }
                 Tools.copyAssetFile(ctx, "launcher_profiles.json", Tools.DIR_GAME_NEW, false);
                 Tools.copyAssetFile(ctx,"resolv.conf",Tools.DIR_DATA, false);
             } catch (IOException e) {

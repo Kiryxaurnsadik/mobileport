@@ -1,9 +1,16 @@
 {
   "profiles": {
-    "(Default)": {
-      "name": "(Default)",
-      "lastVersionId": "1.7.10"
+    "atlantworld": {
+      "name": "AtlantWorld",
+      "icon": "atlantworld",
+      "lastVersionId": "fabric-loader-0.19.3-1.21.11",
+      "gameDir": "./custom_instances/atlantworld",
+      "controlFile": "atlantworld_tc.json"
+    },
+    "vanilla-1.21.11": {
+      "name": "Minecraft 1.21.11",
+      "lastVersionId": "1.21.11"
     }
   },
-  "selectedProfile": "(Default)"
+  "selectedProfile": "atlantworld"
 }

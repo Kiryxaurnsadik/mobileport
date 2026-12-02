@@ -1,5 +1,6 @@
 package net.kdt.pojavlaunch.atlantworld;
 
+import android.content.Context;
 import android.util.Log;
 
 import com.kdt.mcgui.ProgressLayout;
@@ -49,6 +50,11 @@ public final class AtlantWorldInstaller {
     public static final String PREF_ALLOW_SODIUM = "atlantworld_allow_sodium";
     public static final String PREF_LITE_MODE = "atlantworld_lite_mode";
     public static final String PREF_TOUCHCONTROLLER = "atlantworld_touchcontroller";
+    /** Main and backup addresses shown first in the multiplayer list. */
+    private static final String[][] SERVERS = {
+            {"AtlantWorld", "mc.atlantworld.com"},
+            {"AtlantWorld (резервный)", "launch.atlantworld.pro"},
+    };
     public static final String CONTROL_FILE_TC = "atlantworld_tc.json";
     /** Client-only performance mods from Modrinth that run fine without Sodium. */
     private static final String[] PERF_MODS = {"lithium", "dynamic-fps"};
@@ -97,17 +103,19 @@ public final class AtlantWorldInstaller {
      * archives whose hash did not change are skipped.
      * @return the version id to launch
      */
-    public static synchronized String installOrUpdate() throws IOException {
+    public static synchronized String installOrUpdate(Context context) throws IOException {
         try {
-            return run();
+            return run(context);
         } catch (JSONException e) {
             throw new IOException("Bad manifest from " + API, e);
+        } catch (RuntimeException e) {
+            throw new IOException(e.toString(), e);
         } finally {
             ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
         }
     }
 
-    private static String run() throws IOException, JSONException {
+    private static String run(Context context) throws IOException, JSONException {
         progress(0, R.string.aw_progress_manifest);
         JSONObject manifest = new JSONObject(DownloadUtils.downloadString(API + "/meta/manifest"));
 
@@ -173,17 +181,11 @@ public final class AtlantWorldInstaller {
                     break;
                 case "resourcepacks.zip":
                     unzip(cache, new File(instance, "resourcepacks"), true);
+                    enableResourcePacks(cache, new File(instance, "options.txt"));
                     break;
                 case "other.zip":
                     // Keep the player's own settings after the first install.
                     unzip(cache, instance, false);
-                    ZipFile zf = new ZipFile(cache);
-                    try {
-                        ZipEntry servers = zf.getEntry("servers.dat");
-                        if (servers != null) copyEntry(zf, servers, new File(instance, "servers.dat"));
-                    } finally {
-                        zf.close();
-                    }
                     break;
             }
             //noinspection ResultOfMethodCallIgnored
@@ -191,6 +193,8 @@ public final class AtlantWorldInstaller {
             state.put(zipName, sha256);
             Tools.write(stateFile.getAbsolutePath(), state.toString());
         }
+
+        writeServers(context, new File(instance, "servers.dat"));
 
         boolean lite = LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LITE_MODE, true);
         boolean touch = LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_TOUCHCONTROLLER, true);
@@ -295,10 +299,93 @@ public final class AtlantWorldInstaller {
         }
     }
 
+    /**
+     * The official options.txt lists the pack under another file name, so make sure every
+     * downloaded pack is switched on, after the default "fabric" entry.
+     */
+    private static void enableResourcePacks(File zip, File options) {
+        try {
+            List<String> packs = new ArrayList<>();
+            ZipFile zf = new ZipFile(zip);
+            try {
+                Enumeration<? extends ZipEntry> entries = zf.entries();
+                while (entries.hasMoreElements()) {
+                    ZipEntry e = entries.nextElement();
+                    if (!e.isDirectory() && !e.getName().contains("/")) packs.add("file/" + e.getName());
+                }
+            } finally {
+                zf.close();
+            }
+            if (packs.isEmpty()) return;
+            List<String> lines = new ArrayList<>();
+            if (options.isFile()) for (String l : Tools.read(options).split("\n")) lines.add(l);
+            JSONArray current = new JSONArray();
+            int index = -1;
+            for (int i = 0; i < lines.size(); i++) {
+                if (lines.get(i).startsWith("resourcePacks:")) {
+                    index = i;
+                    try {
+                        current = new JSONArray(lines.get(i).substring("resourcePacks:".length()));
+                    } catch (JSONException ignored) {}
+                }
+            }
+            List<String> list = new ArrayList<>();
+            for (int i = 0; i < current.length(); i++) list.add(current.optString(i));
+            if (!list.contains("fabric")) list.add(0, "fabric");
+            for (String pack : packs) if (!list.contains(pack)) list.add(pack);
+            String line = "resourcePacks:" + new JSONArray(list).toString().replace("\\/", "/");
+            if (index >= 0) lines.set(index, line);
+            else lines.add(line);
+            StringBuilder sb = new StringBuilder();
+            for (String l : lines) if (!l.isEmpty()) sb.append(l).append('\n');
+            Tools.write(options.getAbsolutePath(), sb.toString());
+        } catch (IOException e) {
+            Log.w(TAG, "Could not enable resource packs", e);
+        }
+    }
+
+    /** Writes an uncompressed NBT servers.dat with the AtlantWorld addresses and logo. */
+    private static void writeServers(Context context, File target) {
+        String icon = null;
+        try (InputStream in = context.getAssets().open("atlantworld_icon64.png")) {
+            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) != -1) bytes.write(buf, 0, n);
+            icon = android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP);
+        } catch (IOException e) {
+            Log.w(TAG, "No server icon", e);
+        }
+        try (java.io.DataOutputStream out = new java.io.DataOutputStream(new FileOutputStream(target))) {
+            out.writeByte(10);
+            out.writeUTF("");
+            out.writeByte(9);
+            out.writeUTF("servers");
+            out.writeByte(10);
+            out.writeInt(SERVERS.length);
+            for (String[] server : SERVERS) {
+                out.writeByte(8); out.writeUTF("name"); out.writeUTF(server[0]);
+                out.writeByte(8); out.writeUTF("ip"); out.writeUTF(server[1]);
+                if (icon != null) { out.writeByte(8); out.writeUTF("icon"); out.writeUTF(icon); }
+                out.writeByte(1); out.writeUTF("hidden"); out.writeByte(0);
+                out.writeByte(0);
+            }
+            out.writeByte(0);
+        } catch (IOException e) {
+            Log.w(TAG, "Could not write servers.dat", e);
+        }
+    }
+
     private static void writeProfile(String versionId, boolean touchController) {
         LauncherProfiles.load();
         MinecraftProfile profile = LauncherProfiles.mainProfileJson.profiles.get(PROFILE_KEY);
         if (profile == null) profile = new MinecraftProfile();
+        profile.icon = "atlantworld";
+        MinecraftProfile stockDefault = LauncherProfiles.mainProfileJson.profiles.get("(Default)");
+        if (stockDefault != null && "1.7.10".equals(stockDefault.lastVersionId)) {
+            stockDefault.name = "Minecraft 1.21.11";
+            stockDefault.lastVersionId = "1.21.11";
+        }
         // Only swap between our two layouts, a layout the player picked stays.
         if (profile.controlFile == null || CONTROL_FILE.equals(profile.controlFile) || CONTROL_FILE_TC.equals(profile.controlFile)) {
             profile.controlFile = touchController ? CONTROL_FILE_TC : CONTROL_FILE;

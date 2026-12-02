@@ -8,7 +8,9 @@ AtlantWorld keys and the command buttons.
 
 Bedrock placement: joystick bottom-left, jump/sneak/sprint bottom-right,
 emote/chat/pause at the top centre, inventory next to the hotbar, tap the screen
-to look around, use and attack. Everything stays editable in the controls editor.
+to look around, use and attack. Buttons carry Bedrock-like icons (▲ jump, ▼ sneak,
+» sprint, ☺ emotes, 💬 chat, ❚❚ pause, 👤 player menu, 🎙 voice, 🔇 mute).
+Everything stays editable in the controls editor.
 
 Keys follow the official AtlantWorld options.txt: F = swap hand (starts vehicles
 and other server actions), G = quick actions, B = emote wheel, V = voice chat,
@@ -63,26 +65,26 @@ R = "${screen_width} - ${margin}"
 B = "${screen_height} - ${margin}"
 controls = [
     # Right cluster: jump above sneak, sprint to the left, like Bedrock
-    btn("Прыжок", [K["SPACE"]], R + " - ${width} * 1.5", B + " - ${height} * 2.1", w=64, h=64, radius=100),
-    btn("Присесть", [K["LSHIFT"]], R + " - ${width} * 1.5", B + " - ${height}", w=64, h=56, toggle=True, radius=100),
-    btn("Бег", [K["LCTRL"]], R + " - ${width} * 2.6", B + " - ${height} * 1.7", w=60, h=60, toggle=True, radius=100),
+    btn("▲", [K["SPACE"]], R + " - ${width} * 1.5", B + " - ${height} * 2.1", w=64, h=64, radius=100),
+    btn("▼", [K["LSHIFT"]], R + " - ${width} * 1.5", B + " - ${height}", w=64, h=56, toggle=True, radius=100),
+    btn("»", [K["LCTRL"]], R + " - ${width} * 2.6", B + " - ${height} * 1.7", w=60, h=60, toggle=True, radius=100),
     # AtlantWorld actions above the cluster
     btn("F", [K["F"]], R + " - ${width} * 1.6", B + " - ${height} * 3.2", w=64, h=64, accent=True, radius=100),
-    btn("Меню\nигрока", [K["LSHIFT"], K["RMB"]], R + " - ${width} * 2.6", B + " - ${height} * 3.0", w=64, h=56, radius=40),
-    btn("Атака", [K["LMB"]], R + " - ${width} * 3.7", B + " - ${height} * 1.7", w=56, h=56, radius=100),
+    btn("👤", [K["LSHIFT"], K["RMB"]], R + " - ${width} * 2.6", B + " - ${height} * 3.0", w=64, h=56, radius=40),
+    btn("⚔", [K["LMB"]], R + " - ${width} * 3.7", B + " - ${height} * 1.7", w=56, h=56, radius=100),
     # Top centre: emote, chat, pause
-    btn("Эмоции", [K["B"]], "${screen_width} / 2 - ${width} * 1.6", "${margin}", w=52, h=40, radius=20),
-    btn("Чат", [K["T"]], "${screen_width} / 2 - ${width} * 0.5", "${margin}", w=52, h=40, radius=20),
-    btn("Пауза", [K["ESC"]], "${screen_width} / 2 + ${width} * 0.6", "${margin}", w=52, h=40, radius=20),
+    btn("☺", [K["B"]], "${screen_width} / 2 - ${width} * 1.6", "${margin}", w=52, h=40, radius=20),
+    btn("💬", [K["T"]], "${screen_width} / 2 - ${width} * 0.5", "${margin}", w=52, h=40, radius=20),
+    btn("❚❚", [K["ESC"]], "${screen_width} / 2 + ${width} * 0.6", "${margin}", w=52, h=40, radius=20),
     # Inventory "..." next to the hotbar
     btn("•••", [K["E"]], "${screen_width} / 2 + " + s(200), B + " - ${height}", w=44, h=40, radius=20),
     # Voice chat quick access on the right edge
-    btn("Голос", [K["V"]], R + " - ${width}", "${margin} * 2 + " + s(44), w=56, h=40, radius=20),
-    btn("Мик.", [K["M"]], R + " - ${width}", "${margin} * 3 + " + s(88), w=56, h=40, toggle=False, radius=20),
+    btn("🎙", [K["V"]], R + " - ${width}", "${margin} * 2 + " + s(44), w=56, h=40, radius=20),
+    btn("🔇", [K["M"]], R + " - ${width}", "${margin} * 3 + " + s(88), w=56, h=40, toggle=False, radius=20),
     # Menus (inventory, chests): close, shift-click, keyboard
     btn("Закрыть", [K["ESC"]], R + " - ${width}", "${margin}", w=96, h=40, game=False, menu=True, radius=20),
     btn("Shift", [K["LSHIFT"]], "${margin}", B + " - ${height}", w=64, h=48, toggle=True, game=False, menu=True, radius=20),
-    btn("Клав.", [K["KEYBOARD"]], "${margin} * 2 + " + s(64), B + " - ${height}", w=64, h=48, game=False, menu=True, radius=20),
+    btn("⌨", [K["KEYBOARD"]], "${margin} * 2 + " + s(64), B + " - ${height}", w=64, h=48, game=False, menu=True, radius=20),
 ]
 
 
@@ -133,7 +135,7 @@ layout = {
 json.dump(layout, open(dst, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("buttons:", len(controls), "drawers:", len(drawers))
 
-TC_KEEP = {"F", "Меню\nигрока", "Голос", "Мик.", "Эмоции", "Закрыть", "Shift", "Клав."}
+TC_KEEP = {"F", "👤", "🎙", "🔇", "☺", "Закрыть", "Shift", "⌨"}
 slim = dict(layout)
 slim["mControlDataList"] = [c for c in controls if c["name"] in TC_KEEP]
 slim["mJoystickDataList"] = []

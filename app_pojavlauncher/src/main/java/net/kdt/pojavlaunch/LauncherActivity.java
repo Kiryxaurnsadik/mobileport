@@ -72,6 +72,20 @@ import java.util.List;
 import java.util.Locale;
 
 public class LauncherActivity extends BaseActivity {
+
+    /** Launcher UI zoom from the "Масштаб интерфейса" setting, 70 to 130 percent. */
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        int percent = androidx.preference.PreferenceManager.getDefaultSharedPreferences(newBase)
+                .getInt("atlantworld_ui_scale", 100);
+        if (percent < 70 || percent > 130 || percent == 100) {
+            super.attachBaseContext(newBase);
+            return;
+        }
+        android.content.res.Configuration config = new android.content.res.Configuration(newBase.getResources().getConfiguration());
+        config.densityDpi = Math.round(config.densityDpi * percent / 100f);
+        super.attachBaseContext(newBase.createConfigurationContext(config));
+    }
     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
 
     public final ActivityResultLauncher<Object> modInstallerLauncher =
