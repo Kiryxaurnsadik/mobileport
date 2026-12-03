@@ -281,7 +281,8 @@ native: dep_mg
 
 java:
 	echo '[Amethyst v$(VERSION)] java - start'
-	$(MAKE) -C JavaApp -j$(JOBS) BOOTJDK=$(BOOTJDK)
+	# -j1: parallel javac runs share build/classes and the empty-class check races them
+	$(MAKE) -C JavaApp -j1 BOOTJDK=$(BOOTJDK)
 	echo '[Amethyst v$(VERSION)] java - end'
 
 jre: native
