@@ -180,7 +180,9 @@ public class ProfileEditorFragment extends Fragment implements CropperUtils.Crop
         List<Runtime> runtimes = MultiRTUtils.getInstalledRuntimes();
         int jvmIndex = runtimes.indexOf(new Runtime("<Default>"));
         if (mTempProfile.javaDir != null) {
-            String selectedRuntime = mTempProfile.javaDir.substring(Tools.LAUNCHERPROFILES_RTPREFIX.length());
+            String selectedRuntime = mTempProfile.javaDir.startsWith(Tools.LAUNCHERPROFILES_RTPREFIX_LEGACY)
+                    ? mTempProfile.javaDir.substring(Tools.LAUNCHERPROFILES_RTPREFIX_LEGACY.length())
+                    : mTempProfile.javaDir.substring(Tools.LAUNCHERPROFILES_RTPREFIX.length());
             int nindex = runtimes.indexOf(new Runtime(selectedRuntime));
             if (nindex != -1) jvmIndex = nindex;
         }

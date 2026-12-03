@@ -21,7 +21,7 @@
     <string name="aw_online" translatable="false">Онлайн сервера</string>
     <string name="aw_online_count" translatable="false">%d чел.</string>
     <string name="aw_online_unknown" translatable="false">сервер не ответил</string>
-    <string name="aw_footer" translatable="false">Неофициальный порт · поддержка: Discord kirillburnside · основан на Amethyst (LGPL-3.0)</string>
+    <string name="aw_footer" translatable="false">Неофициальный порт · поддержка: Discord kirillburnside · открытый код (LGPL-3.0), исходники на GitHub</string>
     <string name="aw_progress_manifest" translatable="false">AtlantWorld: проверяю обновления сборки</string>
     <string name="aw_progress_download" translatable="false">AtlantWorld: скачиваю %s</string>
     <string name="aw_progress_unpack" translatable="false">AtlantWorld: распаковываю %s</string>
