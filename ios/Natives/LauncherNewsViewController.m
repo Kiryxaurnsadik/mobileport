@@ -42,7 +42,13 @@ UIEdgeInsets insets;
     WKUserScript *nozoom = [[WKUserScript alloc] initWithSource:javascript injectionTime:WKUserScriptInjectionTimeAtDocumentEnd forMainFrameOnly:YES];
     [webView.configuration.userContentController addUserScript:nozoom];
     [webView.scrollView setShowsHorizontalScrollIndicator:NO];
-    [webView loadRequest:request];
+    // AtlantWorld Mobile: local start page (unofficial port notice, server, links).
+    NSURL *home = [NSBundle.mainBundle URLForResource:@"home" withExtension:@"html" subdirectory:@"atlantworld"];
+    if (home) {
+        [webView loadFileURL:home allowingReadAccessToURL:home.URLByDeletingLastPathComponent];
+    } else {
+        [webView loadRequest:request];
+    }
     [self.view addSubview:webView];
 
     if(!isJailbroken && getPrefBool(@"warnings.limited_ram_warn") && (roundf(NSProcessInfo.processInfo.physicalMemory / 0x1000000) < 3900)) {
