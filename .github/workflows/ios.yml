@@ -16,6 +16,10 @@ on:
       runner:
         description: 'macOS runner label'
         default: 'macos-15-intel'
+      publish:
+        description: 'Publish an ios-build-N GitHub release'
+        type: boolean
+        default: false
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -103,8 +107,8 @@ jobs:
           path: ios/artifacts/AtlantWorld-Mobile-unofficial-*-ios-trollstore.tipa
           compression-level: 0
 
-      - name: Publish GitHub release (main only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Publish GitHub release (main, or manual run with publish)
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.publish)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
