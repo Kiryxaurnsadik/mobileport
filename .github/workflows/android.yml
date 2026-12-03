@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -51,3 +53,15 @@ jobs:
         with:
           name: AtlantWorld-Mobile-unofficial
           path: out/
+
+      - name: Publish release for in-app updates
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          N=${{ github.run_number }}
+          cp out/AtlantWorld-Mobile-unofficial-debug.apk "out/AtlantWorld-Mobile-unofficial-v$N.apk"
+          printf "Неофициальный порт лаунчера AtlantWorld для Android.\nПоддержка: Discord kirillburnside.\n" > notes.txt
+          gh release create "build-$N" "out/AtlantWorld-Mobile-unofficial-v$N.apk" \
+            --title "AtlantWorld Mobile (неофициальный порт) v$N" \
+            --notes-file notes.txt --latest

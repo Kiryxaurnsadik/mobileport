@@ -33,7 +33,25 @@
     <string name="aw_addon_installed" translatable="false">Установлено: %s</string>
     <string name="aw_addon_removed" translatable="false">Удалено: %s</string>
     <string name="aw_addons_error" translatable="false">Список дополнений недоступен</string>
+    <string name="aw_addon_install" translatable="false">Установить</string>
+    <string name="aw_addon_installing" translatable="false">Скачиваю %d%%</string>
+    <string name="aw_addon_is_installed" translatable="false">✓ Установлен</string>
+    <string name="aw_addon_removing" translatable="false">Удаляю…</string>
+    <string name="aw_addon_remove_title" translatable="false">Удалить %s?</string>
+    <string name="aw_addon_remove" translatable="false">Удалить</string>
+    <string name="aw_addon_size" translatable="false">%.1f МБ</string>
     <string name="aw_install_first" translatable="false">Сначала нажмите «Играть», чтобы скачать сборку</string>
+    <string name="aw_update_check" translatable="false">Проверить обновления</string>
+    <string name="aw_update_checking" translatable="false">Проверяю обновления…</string>
+    <string name="aw_update_title" translatable="false">Обновление лаунчера</string>
+    <string name="aw_update_message" translatable="false">Доступна новая сборка.\nУ вас: v%1$d, новая: v%2$d (%3$.1f МБ).\n\nОбновление установится поверх текущего и сохранит ваши данные.</string>
+    <string name="aw_update_download" translatable="false">Скачать и установить</string>
+    <string name="aw_update_later" translatable="false">Позже</string>
+    <string name="aw_update_latest" translatable="false">У вас последняя версия (v%d)</string>
+    <string name="aw_appupdate_failed" translatable="false">Не удалось проверить обновления</string>
+    <string name="aw_update_allow" translatable="false">Разрешите установку из этого приложения, затем нажмите «Скачать» ещё раз</string>
+    <string name="aw_tamper_title" translatable="false">Неоригинальная сборка</string>
+    <string name="aw_tamper_message" translatable="false">Эта копия лаунчера подписана не ключом автора порта — значит, её изменил кто-то другой. Скачайте оригинал из официального источника (Discord kirillburnside), чтобы не попасть на вредоносную подделку.</string>
     <string name="aw_pref_category" translatable="false">AtlantWorld (неофициальный порт)</string>
     <string name="aw_pref_sodium_title" translatable="false">Шейдеры Iris (экспериментально)</string>
     <string name="aw_pref_sodium_summary" translatable="false">По умолчанию Iris не ставится: на телефонах шейдеры часто дают вылеты и сильно нагружают. Sodium ставится всегда.</string>

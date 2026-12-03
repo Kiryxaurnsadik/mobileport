@@ -146,6 +146,7 @@ public class MainMenuFragment extends Fragment {
         news.setLayoutManager(new LinearLayoutManager(requireContext()));
         news.setAdapter(mNewsAdapter);
         showUnofficialNoticeOnce();
+        net.kdt.pojavlaunch.atlantworld.UpdateChecker.checkOnStart(requireActivity());
     }
 
     @Override
@@ -415,7 +416,8 @@ public class MainMenuFragment extends Fragment {
                     Toast.makeText(requireContext(), R.string.aw_copied, Toast.LENGTH_SHORT).show();
                 })
                 .setNeutralButton(R.string.aw_share_logs, (d, w) -> shareLog(requireContext()))
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(R.string.aw_update_check, (d, w) ->
+                        net.kdt.pojavlaunch.atlantworld.UpdateChecker.checkManually(requireActivity()))
                 .show();
     }
 
