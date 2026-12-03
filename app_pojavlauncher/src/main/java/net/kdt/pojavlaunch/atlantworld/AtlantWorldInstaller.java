@@ -501,6 +501,9 @@ public final class AtlantWorldInstaller {
                 out.writeByte(8); out.writeUTF("ip"); out.writeUTF(server[1]);
                 if (icon != null) { out.writeByte(8); out.writeUTF("icon"); out.writeUTF(icon); }
                 out.writeByte(1); out.writeUTF("hidden"); out.writeByte(0);
+                // "Server resource packs: enabled", so the server's pack downloads on join without a prompt
+                // even when the local copy could not be loaded.
+                out.writeByte(1); out.writeUTF("acceptTextures"); out.writeByte(1);
                 out.writeByte(0);
             }
             out.writeByte(0);
