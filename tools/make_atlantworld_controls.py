@@ -1,6 +1,6 @@
 """Builds assets/atlantworld.json, a Bedrock-style touch layout for AtlantWorld.
 
-Usage: python3 make_atlantworld_controls.py default.json atlantworld.json atlantworld_tc.json
+Usage: python3 make_atlantworld_controls.py default.json atlantworld.json atlantworld_tc.json atlantworld_classic.json
 
 atlantworld_tc.json is the slim variant used together with the TouchController
 mod, which draws the Bedrock movement controls itself. It keeps only the
@@ -20,7 +20,7 @@ import copy
 import json
 import sys
 
-src, dst, dst_tc = sys.argv[1], sys.argv[2], sys.argv[3]
+src, dst, dst_tc, dst_classic = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 stock = json.load(open(src, encoding="utf-8"))
 
 DARK = 0x66000000            # translucent black like Bedrock
@@ -28,7 +28,7 @@ ACCENT = 0xCCF97316 - (1 << 32)  # AtlantWorld orange
 WHITE = -1
 
 # GLFW key codes and launcher specials
-K = {"SPACE": 32, "F": 70, "G": 71, "B": 66, "V": 86, "M": 77, "T": 84, "E": 69, "Q": 81,
+K = {"W": 87, "A": 65, "S": 83, "D": 68, "SPACE": 32, "F": 70, "G": 71, "B": 66, "V": 86, "M": 77, "T": 84, "E": 69, "Q": 81,
      "L": 76, "TAB": 258, "ESC": 256, "LSHIFT": 340, "LCTRL": 341, "F3": 292, "F5": 294,
      "F1": 290, "SLASH": 47, "KEYBOARD": -1, "RMB": -4, "LMB": -3, "MOUSE": -5}
 
@@ -144,3 +144,25 @@ slim["mControlDataList"] = [c for c in controls if c["name"] in TC_KEEP]
 slim["mJoystickDataList"] = []
 json.dump(slim, open(dst_tc, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("touchcontroller variant buttons:", len(slim["mControlDataList"]))
+
+# Classic scheme: a D-pad with jump in the middle instead of the joystick, the rest stays.
+P = 56          # pad button size
+GAP = 4
+LX = "${margin} * 2"
+TY = "${screen_height} - ${margin} * 2 - " + s(3 * P + 2 * GAP)
+
+
+def pad(label, key, col, row):
+    b = btn(label, [key], LX + " + " + s(col * (P + GAP)), TY + " + " + s(row * (P + GAP)), w=P, h=P, radius=20)
+    b["isSwipeable"] = True  # slide a finger between arrows like Bedrock
+    return b
+
+
+classic = dict(layout)
+classic["mControlDataList"] = [
+    pad("▲", K["W"], 1, 0), pad("◀", K["A"], 0, 1), pad("▶", K["D"], 2, 1), pad("▼", K["S"], 1, 2),
+    pad("⬤", K["SPACE"], 1, 1),
+] + [c for c in controls if c["name"] != "▲"]
+classic["mJoystickDataList"] = []
+json.dump(classic, open(dst_classic, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+print("classic variant buttons:", len(classic["mControlDataList"]))

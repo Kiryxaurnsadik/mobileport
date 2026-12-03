@@ -57,6 +57,32 @@ public final class AtlantWorldInstaller {
             {"AtlantWorld (резервный)", "launch.atlantworld.pro"},
     };
     public static final String CONTROL_FILE_TC = "atlantworld_tc.json";
+    public static final String CONTROL_FILE_CLASSIC = "atlantworld_classic.json";
+    /** Control scheme picked on first launch: touch, crosshair or classic, like Bedrock. */
+    public static final String PREF_CONTROL_SCHEME = "atlantworld_control_scheme";
+    public static final String SCHEME_TOUCH = "touch";
+    private static final String PREF_SCHEME_APPLIED = "atlantworld_scheme_applied";
+    public static final String SCHEME_CROSSHAIR = "crosshair";
+    public static final String SCHEME_CLASSIC = "classic";
+
+    @androidx.annotation.Nullable
+    public static String getControlScheme() {
+        return LauncherPreferences.DEFAULT_PREF.getString(PREF_CONTROL_SCHEME, null);
+    }
+
+    /**
+     * Saves the scheme. Crosshair aims every action at the screen centre, so tapping the
+     * screen must not break or place blocks there; the other schemes keep tap actions.
+     */
+    public static void setControlScheme(String scheme) {
+        boolean noGestures = SCHEME_CROSSHAIR.equals(scheme);
+        LauncherPreferences.DEFAULT_PREF.edit()
+                .putString(PREF_CONTROL_SCHEME, scheme)
+                .putString(PREF_SCHEME_APPLIED, scheme)
+                .putBoolean("disableGestures", noGestures)
+                .apply();
+        LauncherPreferences.PREF_DISABLE_GESTURES = noGestures;
+    }
     /** Client-only performance mods from Modrinth that run fine without Sodium. */
     private static final String[] PERF_MODS = {"lithium", "dynamic-fps"};
     /** Bedrock-style touch controls drawn in game, with their Kotlin runtime. */
@@ -217,7 +243,11 @@ public final class AtlantWorldInstaller {
         writeServers(context, new File(instance, "servers.dat"));
 
         boolean lite = LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LITE_MODE, true);
-        boolean touch = LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_TOUCHCONTROLLER, true);
+        String scheme = getControlScheme();
+        if (scheme == null) scheme = SCHEME_TOUCH;
+        // Changed in the settings list: apply its gesture setting once.
+        if (!scheme.equals(LauncherPreferences.DEFAULT_PREF.getString(PREF_SCHEME_APPLIED, ""))) setControlScheme(scheme);
+        boolean touch = SCHEME_TOUCH.equals(scheme);
         try {
             JSONObject wanted = new JSONObject();
             for (String slug : PERF_MODS) wanted.put(slug, lite);
@@ -229,7 +259,7 @@ public final class AtlantWorldInstaller {
         }
         if (lite) applyLiteOptions(new File(instance, "options.txt"));
 
-        writeProfile(versionId, touch);
+        writeProfile(versionId, scheme);
         progress(100, R.string.aw_progress_done);
         return versionId;
     }
@@ -431,7 +461,7 @@ public final class AtlantWorldInstaller {
         }
     }
 
-    private static void writeProfile(String versionId, boolean touchController) {
+    private static void writeProfile(String versionId, String scheme) {
         LauncherProfiles.load();
         MinecraftProfile profile = LauncherProfiles.mainProfileJson.profiles.get(PROFILE_KEY);
         if (profile == null) profile = new MinecraftProfile();
@@ -450,8 +480,10 @@ public final class AtlantWorldInstaller {
             }
         }
         // Only swap between our two layouts, a layout the player picked stays.
-        if (profile.controlFile == null || CONTROL_FILE.equals(profile.controlFile) || CONTROL_FILE_TC.equals(profile.controlFile)) {
-            profile.controlFile = touchController ? CONTROL_FILE_TC : CONTROL_FILE;
+        if (profile.controlFile == null || CONTROL_FILE.equals(profile.controlFile)
+                || CONTROL_FILE_TC.equals(profile.controlFile) || CONTROL_FILE_CLASSIC.equals(profile.controlFile)) {
+            profile.controlFile = SCHEME_TOUCH.equals(scheme) ? CONTROL_FILE_TC
+                    : SCHEME_CLASSIC.equals(scheme) ? CONTROL_FILE_CLASSIC : CONTROL_FILE;
         }
         profile.name = "AtlantWorld";
         profile.gameDir = "./" + INSTANCE_DIR;

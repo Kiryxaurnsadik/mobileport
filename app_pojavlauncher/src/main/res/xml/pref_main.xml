@@ -19,11 +19,12 @@
             app:showSeekBarValue="true"
             android:title="@string/aw_pref_scale_title"
             android:summary="@string/aw_pref_scale_summary" />
-        <androidx.preference.SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="atlantworld_touchcontroller"
-            android:title="@string/aw_pref_tc_title"
-            android:summary="@string/aw_pref_tc_summary" />
+        <androidx.preference.ListPreference
+            android:key="atlantworld_control_scheme"
+            android:title="@string/aw_pref_scheme_title"
+            android:entries="@array/aw_scheme_names"
+            android:entryValues="@array/aw_scheme_values"
+            app:useSimpleSummaryProvider="true" />
         <androidx.preference.SwitchPreferenceCompat
             android:defaultValue="true"
             android:key="atlantworld_lite_mode"
