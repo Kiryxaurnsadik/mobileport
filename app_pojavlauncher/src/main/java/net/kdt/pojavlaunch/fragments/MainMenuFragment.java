@@ -409,7 +409,8 @@ public class MainMenuFragment extends Fragment {
     private void showSupportDialog() {
         new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.aw_support_title)
-                .setMessage(R.string.aw_support_text)
+                .setMessage(getString(R.string.aw_support_text) + "\n\n"
+                        + getString(R.string.aw_version_line, net.kdt.pojavlaunch.atlantworld.UpdateChecker.currentVersion()))
                 .setPositiveButton(R.string.aw_copy_discord, (d, w) -> {
                     ClipboardManager cm = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
                     cm.setPrimaryClip(ClipData.newPlainText("Discord", getString(R.string.aw_support_discord)));
