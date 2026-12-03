@@ -48,7 +48,7 @@
     <string name="aw_update_download" translatable="false">Скачать и установить</string>
     <string name="aw_update_later" translatable="false">Позже</string>
     <string name="aw_update_latest" translatable="false">У вас последняя версия (v%d)</string>
-    <string name="aw_update_failed" translatable="false">Не удалось проверить обновления</string>
+    <string name="aw_appupdate_failed" translatable="false">Не удалось проверить обновления</string>
     <string name="aw_update_allow" translatable="false">Разрешите установку из этого приложения, затем нажмите «Скачать» ещё раз</string>
     <string name="aw_tamper_title" translatable="false">Неоригинальная сборка</string>
     <string name="aw_tamper_message" translatable="false">Эта копия лаунчера подписана не ключом автора порта — значит, её изменил кто-то другой. Скачайте оригинал из официального источника (Discord kirillburnside), чтобы не попасть на вредоносную подделку.</string>

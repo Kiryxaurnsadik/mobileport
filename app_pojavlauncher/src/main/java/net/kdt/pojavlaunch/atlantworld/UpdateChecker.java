@@ -84,7 +84,7 @@ public final class UpdateChecker {
                 });
             } catch (Exception e) {
                 if (manual) Tools.runOnUiThread(() ->
-                        Toast.makeText(activity, R.string.aw_update_failed, Toast.LENGTH_LONG).show());
+                        Toast.makeText(activity, R.string.aw_appupdate_failed, Toast.LENGTH_LONG).show());
             }
         });
     }
@@ -153,7 +153,7 @@ public final class UpdateChecker {
             } catch (Exception e) {
                 Tools.runOnUiThread(() -> {
                     dialog.dismiss();
-                    Toast.makeText(activity, R.string.aw_update_failed, Toast.LENGTH_LONG).show();
+                    Toast.makeText(activity, R.string.aw_appupdate_failed, Toast.LENGTH_LONG).show();
                 });
             }
         });
@@ -179,7 +179,7 @@ public final class UpdateChecker {
         try {
             activity.startActivity(intent);
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(activity, R.string.aw_update_failed, Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, R.string.aw_appupdate_failed, Toast.LENGTH_LONG).show();
         }
     }
 }
