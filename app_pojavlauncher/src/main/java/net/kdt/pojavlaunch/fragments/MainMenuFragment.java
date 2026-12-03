@@ -261,9 +261,11 @@ public class MainMenuFragment extends Fragment {
         });
     }
 
+    private interface OnPick { void pick(String[] item); }
+
     /** Dialog with picture cards: {key, title, drawable id, description}. */
     private void showCardPicker(int titleRes, int hintRes, String[][] items, @Nullable Runnable then,
-                                java.util.function.Consumer<String[]> onPick) {
+                                OnPick onPick) {
         Context ctx = requireContext();
         float dp = getResources().getDisplayMetrics().density;
         android.widget.LinearLayout row = new android.widget.LinearLayout(ctx);
@@ -299,7 +301,7 @@ public class MainMenuFragment extends Fragment {
             desc.setTextSize(11);
             card.addView(desc);
             card.setOnClickListener(v -> {
-                onPick.accept(item);
+                onPick.pick(item);
                 dialog.dismiss();
                 if (then != null) then.run();
             });
