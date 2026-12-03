@@ -32,8 +32,12 @@ import java.util.regex.Pattern;
  */
 @SuppressLint("ViewConstructor")
 public class LoadingOverlay extends FrameLayout implements Logger.eventLogListener {
-    private static final int[] PICTURES = {R.drawable.aw_load_1, R.drawable.aw_load_2, R.drawable.aw_load_3, R.drawable.aw_load_4};
+    // AtlantWorld screenshots from the project owner
+    private static final int[] PICTURES = {R.drawable.aw_load_1, R.drawable.aw_load_2, R.drawable.aw_load_3, R.drawable.aw_load_4,
+            R.drawable.aw_load_5, R.drawable.aw_load_6, R.drawable.aw_load_7, R.drawable.aw_load_8, R.drawable.aw_load_9,
+            R.drawable.aw_load_10, R.drawable.aw_load_11, R.drawable.aw_load_12, R.drawable.aw_load_13, R.drawable.aw_load_14};
     private static final String[] TIPS = {
+            "Команда /gps — лучший способ навигации: показывает путь до нужного места.",
             "Оранжевая кнопка с буквой F справа: завести транспорт, сесть в него и другие действия на сервере.",
             "Кнопка «Команды» вверху слева открывает список: /sit — сесть, /lay — лечь.",
             "Кнопка с микрофоном справа включает голосовой чат, кнопка с зачёркнутым микрофоном под ней выключает ваш микрофон.",
@@ -58,7 +62,7 @@ public class LoadingOverlay extends FrameLayout implements Logger.eventLogListen
     private final View mBar;
     private final Button mSkip;
     private final long mStart = SystemClock.elapsedRealtime();
-    private int mSlide, mTipIndex, mProgress = 5;
+    private int mSlide = (int) (Math.random() * PICTURES.length), mTipIndex, mProgress = 5;
     private boolean mAlmostDone, mHidden;
     private long mLastLog;
 
