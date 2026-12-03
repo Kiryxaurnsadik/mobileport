@@ -64,7 +64,7 @@ jobs:
           brew install ldid make || true
           xcodebuild -version
 
-      - name: Build IPA (sideload: AltStore / SideStore)
+      - name: "Build IPA (sideload, AltStore / SideStore)"
         working-directory: ios
         run: |
           gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=2 \
