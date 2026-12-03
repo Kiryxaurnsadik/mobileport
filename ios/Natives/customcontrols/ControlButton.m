@@ -3,6 +3,7 @@
 #import "CustomControlsUtils.h"
 #import "NSPredicateUtilitiesExternal.h"
 #import "../LauncherPreferences.h"
+#import "../atlantworld/AWPixelButton.h"
 #import "../utils.h"
 
 #import <objc/runtime.h>
@@ -201,8 +202,33 @@
     self.layer.cornerRadius = MIN(self.frame.size.width, self.frame.size.height) / 200.0 * propCornerRadius;
     self.layer.borderWidth = propStrokeWidth;
 
+    NSString *name = self.properties[@"name"];
+    BOOL pixel = [AWPixelButton isStyled:name];
+    if (pixel) {
+        // AtlantWorld pixel tile: "@id" draws an icon, "#text" draws text on the tile.
+        BOOL accent = [AWPixelButton isAccent:propBackgroundColor];
+        self.backgroundColor = UIColor.clearColor;
+        if ([self.properties[@"isToggle"] boolValue]) {
+            self.savedBackgroundColor = self.backgroundColor;
+        }
+        self.layer.borderWidth = 0;
+        self.layer.cornerRadius = 0;
+        UIImage *normal = [AWPixelButton imageForName:name size:CGSizeMake(propW, propH) pressed:NO accent:accent];
+        UIImage *pressed = [AWPixelButton imageForName:name size:CGSizeMake(propW, propH) pressed:YES accent:accent];
+        [self setBackgroundImage:normal forState:UIControlStateNormal];
+        [self setBackgroundImage:pressed forState:UIControlStateHighlighted];
+        [self setBackgroundImage:pressed forState:UIControlStateSelected];
+        [self setTitleColor:[AWPixelButton textColorAccent:accent] forState:UIControlStateNormal];
+        self.titleLabel.font = [UIFont systemFontOfSize:MAX(9, MIN(propH * 0.32, 15)) weight:UIFontWeightBold];
+    } else {
+        [self setBackgroundImage:nil forState:UIControlStateNormal];
+        [self setBackgroundImage:nil forState:UIControlStateHighlighted];
+        [self setBackgroundImage:nil forState:UIControlStateSelected];
+        [self setTitleColor:nil forState:UIControlStateNormal];
+    }
+
     [UIView performWithoutAnimation:^{
-        [self setTitle:self.properties[@"name"] forState:UIControlStateNormal];
+        [self setTitle:(pixel ? [AWPixelButton labelForName:name] : name) forState:UIControlStateNormal];
         [self layoutIfNeeded];
     }];
 }

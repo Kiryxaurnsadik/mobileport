@@ -22,6 +22,8 @@
 + (void)setQuality:(NSString *)quality;
 /// Ordered quality ids and their Russian titles.
 + (NSArray<NSArray<NSString *> *> *)qualityOptions;
+/// Lighter video settings written to options.txt on every launch (default on).
+@property(class, nonatomic) BOOL liteMode;
 
 /**
  * Brings the game folder up to date with the server manifest. Blocking, call it off the

@@ -3,6 +3,8 @@
 #import <objc/runtime.h>
 
 #import "atlantworld/AWInstaller.h"
+#import "atlantworld/AWLoadingOverlay.h"
+#import "PLProfiles.h"
 #import "authenticator/BaseAuthenticator.h"
 #import "customcontrols/ControlButton.h"
 #import "customcontrols/ControlDrawer.h"
@@ -131,6 +133,10 @@ static GameSurfaceView* pojavWindow;
     [self.rootView addSubview:self.ctrlView];
 
     [self performSelector:@selector(setupCategory_Navigation)];
+
+    if ([AWInstaller isAtlantWorldProfile:PLProfiles.current.selectedProfileName]) {
+        [AWLoadingOverlay attachTo:self.view covering:@[self.ctrlView]];
+    }
 
     
     UIHoverGestureRecognizer *hoverGesture = [[NSClassFromString(@"UIHoverGestureRecognizer") alloc] initWithTarget:self action:@selector(surfaceOnHover:)];
@@ -955,6 +961,7 @@ static GameSurfaceView* pojavWindow;
     }
 
     sender.isToggleOn = !sender.isToggleOn;
+    sender.selected = sender.isToggleOn; // pressed pixel tile while held
     if (sender.isToggleOn) {
         sender.backgroundColor = [self.view.tintColor colorWithAlphaComponent:CGColorGetAlpha(sender.savedBackgroundColor.CGColor)];
         [self executebtn:sender withAction:ACTION_DOWN];

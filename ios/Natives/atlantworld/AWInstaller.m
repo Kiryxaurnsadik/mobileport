@@ -18,7 +18,7 @@ static NSString *const AWOptimizerJar = @"aw-mobile-optimizer.jar";
 static const int AWModsLayout = 2;
 static const int AWRPLayout = 2;
 /// Bump when the bundled control layouts change, so they are copied again.
-static const int AWControlsVersion = 1;
+static const int AWControlsVersion = 2;
 
 static NSString *const PrefQuality = @"atlantworld.pack_quality";
 static NSString *const PrefQualityChosen = @"atlantworld.quality_chosen";
@@ -96,6 +96,14 @@ static NSString *const PrefControlsVersion = @"atlantworld.controls_version";
         @[@"high", @"Высокое — iPad и iPhone Pro"],
         @[@"original", @"Оригинальное — как на ПК (много памяти)"]
     ];
+}
+
++ (BOOL)liteMode {
+    return ![self.prefs objectForKey:PrefLiteMode] || [self.prefs boolForKey:PrefLiteMode];
+}
+
++ (void)setLiteMode:(BOOL)liteMode {
+    [self.prefs setBool:liteMode forKey:PrefLiteMode];
 }
 
 + (BOOL)qualityChosen {
@@ -416,7 +424,7 @@ static NSString *const PrefControlsVersion = @"atlantworld.controls_version";
     [self installOptimizer:instance];
     [self enableResourcePacks:state[@"resource_packs"] options:[instance stringByAppendingPathComponent:@"options.txt"]];
     [self writeServers:[instance stringByAppendingPathComponent:@"servers.dat"]];
-    if (![self.prefs objectForKey:PrefLiteMode] || [self.prefs boolForKey:PrefLiteMode]) {
+    if (self.liteMode) {
         [self applyLiteOptions:[instance stringByAppendingPathComponent:@"options.txt"]];
     }
     saveJSONToFile(state, statePath);

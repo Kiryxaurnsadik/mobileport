@@ -1,5 +1,6 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import "atlantworld/AWInstaller.h"
+#import "atlantworld/AWUpdateChecker.h"
 #import "authenticator/BaseAuthenticator.h"
 #import "AFNetworking.h"
 #import "ALTServerConnection.h"
@@ -74,6 +75,9 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     self.versionPickerView.dataSource = self;
 
     [AWInstaller ensureProfile];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        [AWUpdateChecker checkFrom:self quiet:YES];
+    });
     [self reloadProfileList];
 
     self.versionTextField.inputView = self.versionPickerView;
