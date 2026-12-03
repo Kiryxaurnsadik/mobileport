@@ -20,7 +20,7 @@
     <string name="aw_settings" translatable="false">Настройки</string>
     <string name="aw_online" translatable="false">Онлайн сервера</string>
     <string name="aw_online_count" translatable="false">%d чел.</string>
-    <string name="aw_online_unknown" translatable="false">нет данных</string>
+    <string name="aw_online_unknown" translatable="false">сервер не ответил</string>
     <string name="aw_footer" translatable="false">Неофициальный порт · поддержка: Discord kirillburnside · основан на Amethyst (LGPL-3.0)</string>
     <string name="aw_progress_manifest" translatable="false">AtlantWorld: проверяю обновления сборки</string>
     <string name="aw_progress_download" translatable="false">AtlantWorld: скачиваю %s</string>
@@ -35,10 +35,26 @@
     <string name="aw_addons_error" translatable="false">Список дополнений недоступен</string>
     <string name="aw_install_first" translatable="false">Сначала нажмите «Играть», чтобы скачать сборку</string>
     <string name="aw_pref_category" translatable="false">AtlantWorld (неофициальный порт)</string>
-    <string name="aw_pref_sodium_title" translatable="false">Sodium и Iris (экспериментально)</string>
-    <string name="aw_pref_sodium_summary" translatable="false">По умолчанию эти моды не ставятся: на телефонах они часто дают вылеты и артефакты. Включите, если ваш телефон их тянет.</string>
+    <string name="aw_pref_sodium_title" translatable="false">Шейдеры Iris (экспериментально)</string>
+    <string name="aw_pref_sodium_summary" translatable="false">По умолчанию Iris не ставится: на телефонах шейдеры часто дают вылеты и сильно нагружают. Sodium ставится всегда.</string>
     <string name="aw_pref_lite_title" translatable="false">Режим оптимизации</string>
     <string name="aw_pref_lite_summary" translatable="false">Дальность прорисовки 6, без облаков и лишних частиц, ограничение 60 FPS. Применяется при каждом запуске.</string>
+    <string name="aw_pref_scheme_title" translatable="false">Схема управления</string>
+    <string-array name="aw_scheme_names" translatable="false">
+        <item>Касание</item>
+        <item>Прицел</item>
+        <item>Классика</item>
+    </string-array>
+    <string-array name="aw_scheme_values" translatable="false">
+        <item>touch</item>
+        <item>crosshair</item>
+        <item>classic</item>
+    </string-array>
+    <string name="aw_scheme_pick_title" translatable="false">Выберите управление</string>
+    <string name="aw_scheme_pick_hint" translatable="false">Как в Minecraft Bedrock. Поменять можно потом в настройках, а кнопки двигать в «Управление».</string>
+    <string name="aw_scheme_touch_desc" translatable="false">Джойстик. Нажмите на блок или моба там, где он на экране: тап ставит и использует, удержание ломает и бьёт. Удобно для строительства.</string>
+    <string name="aw_scheme_crosshair_desc" translatable="false">Джойстик и прицел в центре. Бить и использовать кнопками с мечом и мишенью, экран только для поворота камеры. Удобно для боя и оружия.</string>
+    <string name="aw_scheme_classic_desc" translatable="false">Крестовина со стрелками вместо джойстика, прыжок в центре. Действия касанием экрана. Для тех, кто привык к кнопкам.</string>
     <string name="aw_pref_tc_title" translatable="false">Управление как в Bedrock</string>
     <string name="aw_pref_tc_summary" translatable="false">Ставит мод TouchController: джойстик, прыжок, присед и остальное как в Bedrock, всё настраивается прямо в игре. Кнопки AtlantWorld (F, команды, голос) остаются поверх. Если выключить, используется полная раскладка лаунчера.</string>
     <string name="aw_pref_scale_title" translatable="false">Масштаб интерфейса лаунчера, %</string>
@@ -48,5 +64,52 @@
     <string name="aw_microsoft" translatable="false">Microsoft / Xbox</string>
     <string name="aw_nick_bad" translatable="false">Ник: от 3 до 16 символов, только латиница, цифры и _</string>
     <string name="aw_install_error_title" translatable="false">Не удалось подготовить игру</string>
-    <string name="aw_nick_exists" translatable="false">Такой ник уже добавлен, выберите его в списке аккаунтов сверху</string>
+    <string name="aw_nick_exists" translatable="false">Такой ник уже добавлен, выберите его кнопкой «Аккаунт»</string>
+    <string name="aw_account_none" translatable="false">👤 Аккаунт не выбран, нажмите чтобы выбрать</string>
+    <string name="aw_account_current" translatable="false">👤 Аккаунт: %1$s (сменить)</string>
+    <string name="aw_account_pick" translatable="false">Выберите аккаунт</string>
+    <string name="aw_account_empty" translatable="false">Аккаунтов пока нет. Войдите через Microsoft / Xbox или введите ник ниже.</string>
+    <string name="aw_account_delete" translatable="false">Удалить текущий</string>
+    <string name="aw_account_delete_confirm" translatable="false">Удалить аккаунт %1$s с этого устройства?</string>
+    <string name="aw_login_title" translatable="false">Вход в AtlantWorld</string>
+    <string name="aw_login_message" translatable="false">Введите ник для игры или войдите через Microsoft / Xbox.</string>
+    <string name="aw_login_done" translatable="false">Аккаунт выбран, нажмите «Играть»</string>
+    <string name="aw_account_add" translatable="false">Добавить</string>
+    <string name="aw_scheme_chosen" translatable="false">Управление: %1$s</string>
+    <string name="aw_scheme_change" translatable="false">Сменить схему управления</string>
+    <string name="aw_controls_edit" translatable="false">Двигать и настраивать кнопки</string>
+    <string name="aw_pref_server_title" translatable="false">Ближайший сервер</string>
+    <string name="aw_pref_server_summary" translatable="false">Перед запуском лаунчер проверяет пинг до основного и резервных адресов AtlantWorld и ставит самый быстрый первым в списке серверов.</string>
+    <string name="aw_device_title" translatable="false">Слабое устройство</string>
+    <string name="aw_device_intro" translatable="false">Minecraft 1.21.11 со сборкой AtlantWorld может работать нестабильно на этом телефоне:</string>
+    <string name="aw_device_32bit" translatable="false">32-битный процессор, Java 21 на нём работает медленно и с малым запасом памяти</string>
+    <string name="aw_device_ram" translatable="false">мало оперативной памяти (%1$d МБ, желательно от 3 ГБ)</string>
+    <string name="aw_device_android" translatable="false">старый Android %1$s, графика может не запуститься (лучше Android 8 и новее)</string>
+    <string name="aw_device_tips" translatable="false">Оставьте включённым «Облегчённый режим» в настройках и закройте другие приложения перед игрой.</string>
+    <string name="aw_device_continue" translatable="false">Всё равно играть</string>
+    <string name="aw_pref_pack_title" translatable="false">Ресурспак AtlantWorld</string>
+    <string name="aw_pref_pack_summary" translatable="false">Официальный ресурспак скачивается и обновляется лаунчером при каждом запуске, как на ПК. Текстуры облегчает наш мод AtlantWorld Mobile Optimizer прямо в игре, файл пака не меняется.</string>
+    <string name="aw_pref_pack_quality_title" translatable="false">Качество текстур моделей</string>
+    <string-array name="aw_pack_quality_names" translatable="false">
+        <item>Низкое: быстрее всего, для слабых телефонов</item>
+        <item>Среднее: рекомендуется</item>
+        <item>Высокое: чётче, нужен мощный телефон</item>
+        <item>Оригинал, как на ПК: самая тяжёлая загрузка</item>
+    </string-array>
+    <string-array name="aw_pack_quality_values" translatable="false">
+        <item>low</item>
+        <item>medium</item>
+        <item>high</item>
+        <item>original</item>
+    </string-array>
+    <string name="aw_quality_pick_title" translatable="false">Качество текстур моделей</string>
+    <string name="aw_quality_pick_hint" translatable="false">Ресурспак AtlantWorld очень большой. Мод-оптимизатор уменьшает крупные текстуры при загрузке, файл пака не меняется. Поменять можно потом: «Управление» или настройки.</string>
+    <string name="aw_quality_low" translatable="false">Низкое</string>
+    <string name="aw_quality_medium" translatable="false">Среднее</string>
+    <string name="aw_quality_high" translatable="false">Высокое</string>
+    <string name="aw_quality_low_desc" translatable="false">Текстуры до 64 px. Быстрая загрузка и мало памяти, детали размытые. Для слабых телефонов.</string>
+    <string name="aw_quality_medium_desc" translatable="false">Текстуры до 128 px. Модели хорошо читаются, загрузка в несколько раз легче, чем на ПК. Рекомендуется.</string>
+    <string name="aw_quality_high_desc" translatable="false">Текстуры до 256 px. Почти как на ПК, но загрузка дольше и нужно больше памяти.</string>
+    <string name="aw_quality_chosen" translatable="false">Качество текстур: %s</string>
+    <string name="aw_quality_change" translatable="false">Качество текстур моделей</string>
 </resources>

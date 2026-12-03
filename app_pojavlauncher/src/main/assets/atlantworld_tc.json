@@ -3,14 +3,37 @@
  "version": 8,
  "mControlDataList": [
   {
-   "bgColor": -856067306,
-   "cornerRadius": 100,
+   "bgColor": 0,
+   "cornerRadius": 30,
    "displayInGame": true,
    "displayInMenu": false,
-   "dynamicX": "${screen_width} - ${margin} - ${width} * 1.6",
-   "dynamicY": "${screen_height} - ${margin} - ${height} * 3.2",
-   "height": 64,
-   "width": 64,
+   "dynamicX": "${screen_width} - ${margin} - ${width} - (px(116) / 100.0 * ${preferred_scale})",
+   "dynamicY": "${screen_height} - ${margin} - ${height} - (px(0) / 100.0 * ${preferred_scale})",
+   "height": 52,
+   "width": 52,
+   "isSwipeable": false,
+   "isToggle": false,
+   "keycodes": [
+    -3,
+    0,
+    0,
+    0
+   ],
+   "name": "@attack",
+   "opacity": 1,
+   "passThruEnabled": false,
+   "strokeColor": -1,
+   "strokeWidth": 0
+  },
+  {
+   "bgColor": -856067306,
+   "cornerRadius": 30,
+   "displayInGame": true,
+   "displayInMenu": false,
+   "dynamicX": "${screen_width} - ${margin} - ${width} - (px(58) / 100.0 * ${preferred_scale})",
+   "dynamicY": "${screen_height} - ${margin} - ${height} - (px(58) / 100.0 * ${preferred_scale})",
+   "height": 52,
+   "width": 52,
    "isSwipeable": false,
    "isToggle": false,
    "keycodes": [
@@ -19,21 +42,44 @@
     0,
     0
    ],
-   "name": "F",
+   "name": "@vehicle",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
    "strokeWidth": 0
   },
   {
-   "bgColor": 1711276032,
-   "cornerRadius": 40,
+   "bgColor": 0,
+   "cornerRadius": 30,
    "displayInGame": true,
    "displayInMenu": false,
-   "dynamicX": "${screen_width} - ${margin} - ${width} * 2.6",
-   "dynamicY": "${screen_height} - ${margin} - ${height} * 3.0",
-   "height": 56,
-   "width": 64,
+   "dynamicX": "${screen_width} - ${margin} - ${width} - (px(116) / 100.0 * ${preferred_scale})",
+   "dynamicY": "${screen_height} - ${margin} - ${height} - (px(58) / 100.0 * ${preferred_scale})",
+   "height": 52,
+   "width": 52,
+   "isSwipeable": false,
+   "isToggle": false,
+   "keycodes": [
+    -4,
+    0,
+    0,
+    0
+   ],
+   "name": "@use",
+   "opacity": 1,
+   "passThruEnabled": false,
+   "strokeColor": -1,
+   "strokeWidth": 0
+  },
+  {
+   "bgColor": 0,
+   "cornerRadius": 30,
+   "displayInGame": true,
+   "displayInMenu": false,
+   "dynamicX": "${screen_width} / 2 + (px(-156) / 100.0 * ${preferred_scale})",
+   "dynamicY": "${margin}",
+   "height": 40,
+   "width": 48,
    "isSwipeable": false,
    "isToggle": false,
    "keycodes": [
@@ -42,21 +88,21 @@
     0,
     0
    ],
-   "name": "👤",
+   "name": "@player",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
    "strokeWidth": 0
   },
   {
-   "bgColor": 1711276032,
-   "cornerRadius": 20,
+   "bgColor": 0,
+   "cornerRadius": 30,
    "displayInGame": true,
    "displayInMenu": false,
-   "dynamicX": "${screen_width} / 2 - ${width} * 1.6",
+   "dynamicX": "${screen_width} / 2 + (px(-104) / 100.0 * ${preferred_scale})",
    "dynamicY": "${margin}",
    "height": 40,
-   "width": 52,
+   "width": 48,
    "isSwipeable": false,
    "isToggle": false,
    "keycodes": [
@@ -65,21 +111,21 @@
     0,
     0
    ],
-   "name": "☺",
+   "name": "@emote",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
    "strokeWidth": 0
   },
   {
-   "bgColor": 1711276032,
-   "cornerRadius": 20,
+   "bgColor": 0,
+   "cornerRadius": 30,
    "displayInGame": true,
    "displayInMenu": false,
-   "dynamicX": "${screen_width} - ${margin} - ${width}",
-   "dynamicY": "${margin} * 2 + (px(44) / 100.0 * ${preferred_scale})",
+   "dynamicX": "${screen_width} / 2 + (px(52) / 100.0 * ${preferred_scale})",
+   "dynamicY": "${margin}",
    "height": 40,
-   "width": 56,
+   "width": 48,
    "isSwipeable": false,
    "isToggle": false,
    "keycodes": [
@@ -88,21 +134,21 @@
     0,
     0
    ],
-   "name": "🎙",
+   "name": "@mic",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
    "strokeWidth": 0
   },
   {
-   "bgColor": 1711276032,
-   "cornerRadius": 20,
+   "bgColor": 0,
+   "cornerRadius": 30,
    "displayInGame": true,
    "displayInMenu": false,
-   "dynamicX": "${screen_width} - ${margin} - ${width}",
-   "dynamicY": "${margin} * 3 + (px(88) / 100.0 * ${preferred_scale})",
+   "dynamicX": "${screen_width} / 2 + (px(104) / 100.0 * ${preferred_scale})",
+   "dynamicY": "${margin}",
    "height": 40,
-   "width": 56,
+   "width": 48,
    "isSwipeable": false,
    "isToggle": false,
    "keycodes": [
@@ -111,14 +157,14 @@
     0,
     0
    ],
-   "name": "🔇",
+   "name": "@mute",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
    "strokeWidth": 0
   },
   {
-   "bgColor": 1711276032,
+   "bgColor": 0,
    "cornerRadius": 20,
    "displayInGame": false,
    "displayInMenu": true,
@@ -134,14 +180,14 @@
     0,
     0
    ],
-   "name": "Закрыть",
+   "name": "#Закрыть",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
    "strokeWidth": 0
   },
   {
-   "bgColor": 1711276032,
+   "bgColor": 0,
    "cornerRadius": 20,
    "displayInGame": false,
    "displayInMenu": true,
@@ -157,14 +203,14 @@
     0,
     0
    ],
-   "name": "Shift",
+   "name": "#Shift",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
    "strokeWidth": 0
   },
   {
-   "bgColor": 1711276032,
+   "bgColor": 0,
    "cornerRadius": 20,
    "displayInGame": false,
    "displayInMenu": true,
@@ -180,7 +226,7 @@
     0,
     0
    ],
-   "name": "⌨",
+   "name": "@keyboard",
    "opacity": 1,
    "passThruEnabled": false,
    "strokeColor": -1,
@@ -191,7 +237,7 @@
   {
    "orientation": "DOWN",
    "properties": {
-    "bgColor": 1711276032,
+    "bgColor": 0,
     "cornerRadius": 20,
     "displayInGame": true,
     "displayInMenu": true,
@@ -207,7 +253,7 @@
      0,
      0
     ],
-    "name": "Ещё",
+    "name": "#Ещё",
     "opacity": 1,
     "passThruEnabled": false,
     "strokeColor": -1,
@@ -215,7 +261,7 @@
    },
    "buttonProperties": [
     {
-     "bgColor": 1711276032,
+     "bgColor": 0,
      "cornerRadius": 20,
      "displayInGame": true,
      "displayInMenu": true,
@@ -231,14 +277,14 @@
       0,
       0
      ],
-     "name": "G",
+     "name": "#G",
      "opacity": 1,
      "passThruEnabled": false,
      "strokeColor": -1,
      "strokeWidth": 0
     },
     {
-     "bgColor": 1711276032,
+     "bgColor": 0,
      "cornerRadius": 20,
      "displayInGame": true,
      "displayInMenu": true,
@@ -254,14 +300,14 @@
       0,
       0
      ],
-     "name": "Вид F5",
+     "name": "#Вид F5",
      "opacity": 1,
      "passThruEnabled": false,
      "strokeColor": -1,
      "strokeWidth": 0
     },
     {
-     "bgColor": 1711276032,
+     "bgColor": 0,
      "cornerRadius": 20,
      "displayInGame": true,
      "displayInMenu": true,
@@ -277,14 +323,14 @@
       0,
       0
      ],
-     "name": "Игроки",
+     "name": "#Игроки",
      "opacity": 1,
      "passThruEnabled": false,
      "strokeColor": -1,
      "strokeWidth": 0
     },
     {
-     "bgColor": 1711276032,
+     "bgColor": 0,
      "cornerRadius": 20,
      "displayInGame": true,
      "displayInMenu": true,
@@ -300,14 +346,14 @@
       0,
       0
      ],
-     "name": "Выбросить",
+     "name": "#Выбросить",
      "opacity": 1,
      "passThruEnabled": false,
      "strokeColor": -1,
      "strokeWidth": 0
     },
     {
-     "bgColor": 1711276032,
+     "bgColor": 0,
      "cornerRadius": 20,
      "displayInGame": true,
      "displayInMenu": true,
@@ -323,14 +369,14 @@
       0,
       0
      ],
-     "name": "Клав.",
+     "name": "#Клав.",
      "opacity": 1,
      "passThruEnabled": false,
      "strokeColor": -1,
      "strokeWidth": 0
     },
     {
-     "bgColor": 1711276032,
+     "bgColor": 0,
      "cornerRadius": 20,
      "displayInGame": true,
      "displayInMenu": true,
@@ -346,14 +392,14 @@
       0,
       0
      ],
-     "name": "Мышь",
+     "name": "#Мышь",
      "opacity": 1,
      "passThruEnabled": false,
      "strokeColor": -1,
      "strokeWidth": 0
     },
     {
-     "bgColor": 1711276032,
+     "bgColor": 0,
      "cornerRadius": 20,
      "displayInGame": true,
      "displayInMenu": true,
@@ -369,14 +415,14 @@
       0,
       0
      ],
-     "name": "F3",
+     "name": "#F3",
      "opacity": 1,
      "passThruEnabled": false,
      "strokeColor": -1,
      "strokeWidth": 0
     },
     {
-     "bgColor": 1711276032,
+     "bgColor": 0,
      "cornerRadius": 20,
      "displayInGame": true,
      "displayInMenu": true,
@@ -392,14 +438,14 @@
       0,
       0
      ],
-     "name": "HUD F1",
+     "name": "#HUD F1",
      "opacity": 1,
      "passThruEnabled": false,
      "strokeColor": -1,
      "strokeWidth": 0
     },
     {
-     "bgColor": 1711276032,
+     "bgColor": 0,
      "cornerRadius": 20,
      "displayInGame": true,
      "displayInMenu": true,
@@ -415,7 +461,7 @@
       0,
       0
      ],
-     "name": "Ачивки L",
+     "name": "#Ачивки L",
      "opacity": 1,
      "passThruEnabled": false,
      "strokeColor": -1,
@@ -442,7 +488,7 @@
      0,
      0
     ],
-    "name": "Команды",
+    "name": "#Команды",
     "opacity": 1,
     "passThruEnabled": false,
     "strokeColor": -1,
@@ -450,7 +496,7 @@
    },
    "buttonProperties": [
     {
-     "bgColor": 1711276032,
+     "bgColor": 0,
      "cornerRadius": 20,
      "displayInGame": true,
      "displayInMenu": true,
@@ -466,7 +512,7 @@
       0,
       0
      ],
-     "name": "/sit",
+     "name": "#/sit",
      "opacity": 1,
      "passThruEnabled": false,
      "strokeColor": -1,
@@ -474,7 +520,7 @@
      "command": "/sit"
     },
     {
-     "bgColor": 1711276032,
+     "bgColor": 0,
      "cornerRadius": 20,
      "displayInGame": true,
      "displayInMenu": true,
@@ -490,7 +536,7 @@
       0,
       0
      ],
-     "name": "/lay",
+     "name": "#/lay",
      "opacity": 1,
      "passThruEnabled": false,
      "strokeColor": -1,

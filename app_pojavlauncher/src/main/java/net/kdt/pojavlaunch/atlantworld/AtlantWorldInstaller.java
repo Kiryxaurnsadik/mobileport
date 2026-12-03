@@ -44,7 +44,8 @@ import java.util.zip.ZipFile;
 public final class AtlantWorldInstaller {
     public static final String TAG = "AtlantWorldInstaller";
     public static final String API = "https://launcher.atlantworld.com";
-    public static final String PROFILE_KEY = "atlantworld";
+    /** Must be a canonical UUID, LauncherProfiles renames every other key on load. */
+    public static final String PROFILE_KEY = "6a7d1a4e-0b5e-4c2a-9f3e-a71a9f000001";
     public static final String INSTANCE_DIR = "custom_instances/atlantworld";
     public static final String CONTROL_FILE = "atlantworld.json";
     public static final String PREF_ALLOW_SODIUM = "atlantworld_allow_sodium";
@@ -56,6 +57,32 @@ public final class AtlantWorldInstaller {
             {"AtlantWorld (резервный)", "launch.atlantworld.pro"},
     };
     public static final String CONTROL_FILE_TC = "atlantworld_tc.json";
+    public static final String CONTROL_FILE_CLASSIC = "atlantworld_classic.json";
+    /** Control scheme picked on first launch: touch, crosshair or classic, like Bedrock. */
+    public static final String PREF_CONTROL_SCHEME = "atlantworld_control_scheme";
+    public static final String SCHEME_TOUCH = "touch";
+    private static final String PREF_SCHEME_APPLIED = "atlantworld_scheme_applied";
+    public static final String SCHEME_CROSSHAIR = "crosshair";
+    public static final String SCHEME_CLASSIC = "classic";
+
+    @androidx.annotation.Nullable
+    public static String getControlScheme() {
+        return LauncherPreferences.DEFAULT_PREF.getString(PREF_CONTROL_SCHEME, null);
+    }
+
+    /**
+     * Saves the scheme. Crosshair aims every action at the screen centre, so tapping the
+     * screen must not break or place blocks there; the other schemes keep tap actions.
+     */
+    public static void setControlScheme(String scheme) {
+        boolean noGestures = SCHEME_CROSSHAIR.equals(scheme);
+        LauncherPreferences.DEFAULT_PREF.edit()
+                .putString(PREF_CONTROL_SCHEME, scheme)
+                .putString(PREF_SCHEME_APPLIED, scheme)
+                .putBoolean("disableGestures", noGestures)
+                .apply();
+        LauncherPreferences.PREF_DISABLE_GESTURES = noGestures;
+    }
     /** Client-only performance mods from Modrinth that run fine without Sodium. */
     private static final String[] PERF_MODS = {"lithium", "dynamic-fps"};
     /** Bedrock-style touch controls drawn in game, with their Kotlin runtime. */
@@ -78,8 +105,20 @@ public final class AtlantWorldInstaller {
     private static final String FALLBACK_MC = "1.21.11";
     private static final String FALLBACK_LOADER = "0.19.3";
     private static final String STATE_FILE = ".atlantworld-state.json";
-    /** Amethyst renderers do not handle these well, they are skipped unless the user turns them on. */
-    private static final String[] RISKY_MODS = {"sodium", "iris"};
+    /**
+     * Shaders are heavy on phones, so Iris is skipped unless the user turns it on.
+     * Sodium always stays: Better Block Entities from the official pack requires it.
+     */
+    private static final String[] RISKY_MODS = {"iris"};
+    /** Bump to make existing installs unpack mods.zip again after a change in which mods are skipped. */
+    private static final int MODS_LAYOUT = 2;
+    /** Bump to unpack resourcepacks.zip again, 2 = packs renamed to aw_*.zip like the PC launcher. */
+    private static final int RP_LAYOUT = 2;
+    /**
+     * Lowest Fabric Loader the extra mods accept: current Fabric Language Kotlin (TouchController's
+     * runtime) needs 0.19.5. Loader updates are backward compatible, the official mods keep working.
+     */
+    private static final String MIN_LOADER = "0.19.5";
 
     private AtlantWorldInstaller() {}
 
@@ -134,6 +173,7 @@ public final class AtlantWorldInstaller {
             }
         }
 
+        if (compareVersions(loaderVersion, MIN_LOADER) < 0) loaderVersion = MIN_LOADER;
         String versionId = installFabric(mcVersion, loaderVersion);
 
         File instance = getInstanceDir();
@@ -154,7 +194,10 @@ public final class AtlantWorldInstaller {
             if (zip == null) continue;
             String sha256 = zip.getString("sha256").toLowerCase(Locale.ROOT);
             boolean unchanged = sha256.equals(state.optString(zipName));
-            if (zipName.equals("mods.zip") && (riskyChanged || !modsPresent(instance, state))) unchanged = false;
+            if (zipName.equals("resourcepacks.zip") && (state.optInt("rp_layout") != RP_LAYOUT
+                    || !resourcePacksPresent(instance, state))) unchanged = false;
+            if (zipName.equals("mods.zip") && (riskyChanged || state.optInt("mods_layout") != MODS_LAYOUT
+                    || !modsPresent(instance, state))) unchanged = false;
             if (unchanged) continue;
 
             String url = zip.getString("url");
@@ -175,13 +218,14 @@ public final class AtlantWorldInstaller {
                 case "mods.zip":
                     state.put("mods", installMods(cache, new File(instance, "mods"), state.optJSONArray("mods"), allowRisky));
                     state.put(stateKey, allowRisky);
+                    state.put("mods_layout", MODS_LAYOUT);
                     break;
                 case "config.zip":
                     unzip(cache, new File(instance, "config"), true);
                     break;
                 case "resourcepacks.zip":
-                    unzip(cache, new File(instance, "resourcepacks"), true);
-                    enableResourcePacks(cache, new File(instance, "options.txt"));
+                    state.put("resource_packs", installResourcePacks(cache, new File(instance, "resourcepacks")));
+                    state.put("rp_layout", RP_LAYOUT);
                     break;
                 case "other.zip":
                     // Keep the player's own settings after the first install.
@@ -194,10 +238,43 @@ public final class AtlantWorldInstaller {
             Tools.write(stateFile.getAbsolutePath(), state.toString());
         }
 
+        // Every launch: the official pack, downloaded and updated above like on the PC launcher,
+        // stays switched on unchanged. Heavy textures are made lighter inside the game by the
+        // AtlantWorld Mobile Optimizer mod while it builds the texture atlases.
+        if (!LauncherPreferences.DEFAULT_PREF.getBoolean("atlantworld_runtime_optimizer_seen", false)) {
+            // New optimizer: give the pack another chance once.
+            LauncherPreferences.DEFAULT_PREF.edit().putBoolean("atlantworld_runtime_optimizer_seen", true)
+                    .putBoolean(PREF_LOCAL_PACK, true).putBoolean(LoadingOverlay.PREF_GAME_READY, true).apply();
+        }
+        // A start that never finished loading: first make textures lighter, then leave the pack off.
+        if (!LauncherPreferences.DEFAULT_PREF.getBoolean(LoadingOverlay.PREF_GAME_READY, true)) {
+            String quality = LauncherPreferences.DEFAULT_PREF.getString(PREF_PACK_QUALITY, DEFAULT_QUALITY);
+            android.content.SharedPreferences.Editor edit = LauncherPreferences.DEFAULT_PREF.edit()
+                    .putBoolean(LoadingOverlay.PREF_GAME_READY, true);
+            int[] now = qualityLimits(quality);
+            if (now[0] != 64 && LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LOCAL_PACK, true)) {
+                String lower = now[0] == 0 ? QUALITY_HIGH : now[0] == 256 ? QUALITY_MEDIUM : QUALITY_LOW;
+                Log.w(TAG, "Previous start did not finish loading, texture limit " + quality + " -> " + lower);
+                edit.putString(PREF_PACK_QUALITY, lower);
+            } else {
+                Log.w(TAG, "Previous start did not finish loading even with light textures, resource pack switched off");
+                edit.putBoolean(PREF_LOCAL_PACK, false);
+            }
+            edit.apply();
+        }
+        boolean localPack = LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LOCAL_PACK, true);
+        removeOldMobileCopies(instance, state);
+        Tools.write(stateFile.getAbsolutePath(), state.toString());
+        installOptimizer(context, instance);
+        enableResourcePacks(state.optJSONArray("resource_packs"), new File(instance, "options.txt"), localPack);
         writeServers(context, new File(instance, "servers.dat"));
 
         boolean lite = LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LITE_MODE, true);
-        boolean touch = LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_TOUCHCONTROLLER, true);
+        String scheme = getControlScheme();
+        if (scheme == null) scheme = SCHEME_TOUCH;
+        // Changed in the settings list: apply its gesture setting once.
+        if (!scheme.equals(LauncherPreferences.DEFAULT_PREF.getString(PREF_SCHEME_APPLIED, ""))) setControlScheme(scheme);
+        boolean touch = SCHEME_TOUCH.equals(scheme);
         try {
             JSONObject wanted = new JSONObject();
             for (String slug : PERF_MODS) wanted.put(slug, lite);
@@ -209,7 +286,7 @@ public final class AtlantWorldInstaller {
         }
         if (lite) applyLiteOptions(new File(instance, "options.txt"));
 
-        writeProfile(versionId, touch);
+        writeProfile(versionId, scheme);
         progress(100, R.string.aw_progress_done);
         return versionId;
     }
@@ -303,19 +380,53 @@ public final class AtlantWorldInstaller {
      * The official options.txt lists the pack under another file name, so make sure every
      * downloaded pack is switched on, after the default "fabric" entry.
      */
-    private static void enableResourcePacks(File zip, File options) {
+    /**
+     * Unpacks the server resource packs as aw_<name>.zip, the names the official options.txt
+     * refers to (file/aw_roleplay.zip), and returns their options.txt ids.
+     */
+    private static JSONArray installResourcePacks(File zip, File packDir) throws IOException {
+        FileUtils.ensureDirectory(packDir);
+        JSONArray ids = new JSONArray();
+        ZipFile zf = new ZipFile(zip);
         try {
-            List<String> packs = new ArrayList<>();
-            ZipFile zf = new ZipFile(zip);
-            try {
-                Enumeration<? extends ZipEntry> entries = zf.entries();
-                while (entries.hasMoreElements()) {
-                    ZipEntry e = entries.nextElement();
-                    if (!e.isDirectory() && !e.getName().contains("/")) packs.add("file/" + e.getName());
-                }
-            } finally {
-                zf.close();
+            Enumeration<? extends ZipEntry> entries = zf.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry e = entries.nextElement();
+                String name = e.getName();
+                if (e.isDirectory() || name.contains("/") || name.contains("\\")) continue;
+                String target = name.startsWith("aw_") ? name : "aw_" + name;
+                File tmp = new File(packDir, target + ".part");
+                copyEntry(zf, e, tmp);
+                File out = new File(packDir, target);
+                //noinspection ResultOfMethodCallIgnored
+                out.delete();
+                if (!tmp.renameTo(out)) throw new IOException("Could not save " + target);
+                // Older builds of this launcher kept the original name.
+                if (!target.equals(name)) //noinspection ResultOfMethodCallIgnored
+                    new File(packDir, name).delete();
+                ids.put("file/" + target);
             }
+        } finally {
+            zf.close();
+        }
+        return ids;
+    }
+
+    private static boolean resourcePacksPresent(File instance, JSONObject state) {
+        JSONArray ids = state.optJSONArray("resource_packs");
+        if (ids == null || ids.length() == 0) return false;
+        for (int i = 0; i < ids.length(); i++) {
+            String id = ids.optString(i);
+            if (!new File(instance, "resourcepacks/" + id.substring("file/".length())).isFile()) return false;
+        }
+        return true;
+    }
+
+    private static void enableResourcePacks(@androidx.annotation.Nullable JSONArray ids, File options, boolean enable) {
+        try {
+            if (ids == null) return;
+            List<String> packs = new ArrayList<>();
+            for (int i = 0; i < ids.length(); i++) packs.add(ids.optString(i));
             if (packs.isEmpty()) return;
             List<String> lines = new ArrayList<>();
             if (options.isFile()) for (String l : Tools.read(options).split("\n")) lines.add(l);
@@ -332,7 +443,15 @@ public final class AtlantWorldInstaller {
             List<String> list = new ArrayList<>();
             for (int i = 0; i < current.length(); i++) list.add(current.optString(i));
             if (!list.contains("fabric")) list.add(0, "fabric");
-            for (String pack : packs) if (!list.contains(pack)) list.add(pack);
+            list.remove("file/roleplay.zip");
+            for (String pack : packs) {
+                // Only one variant of each pack: the original or its _mobile copy.
+                String base = pack.replace("_mobile.zip", ".zip");
+                list.remove(base);
+                list.remove(base.replace(".zip", "_mobile.zip"));
+                if (enable) list.add(pack);
+            }
+            if (!enable) list.remove("file/aw_roleplay.zip");
             String line = "resourcePacks:" + new JSONArray(list).toString().replace("\\/", "/");
             if (index >= 0) lines.set(index, line);
             else lines.add(line);
@@ -342,6 +461,123 @@ public final class AtlantWorldInstaller {
         } catch (IOException e) {
             Log.w(TAG, "Could not enable resource packs", e);
         }
+    }
+
+    public static final String PREF_AUTO_SERVER = "atlantworld_auto_server";
+    public static final String PREF_LOCAL_PACK = "atlantworld_local_pack";
+    /** Texture quality of the optimizer mod: "low", "medium" (default), "high" or "original". */
+    public static final String PREF_PACK_QUALITY = "atlantworld_pack_quality";
+
+    /** Texture quality presets of the optimizer mod (pref atlantworld_pack_quality). */
+    public static final String QUALITY_LOW = "low", QUALITY_MEDIUM = "medium", QUALITY_HIGH = "high", QUALITY_ORIGINAL = "original";
+    public static final String DEFAULT_QUALITY = QUALITY_MEDIUM;
+    public static final String PREF_QUALITY_CHOSEN = "atlantworld_quality_chosen";
+
+    /**
+     * {largest sprite side, largest shrink factor}. The factor cap keeps big shared texture sheets
+     * (the pack has 4096 px ones used by many models) readable: they shrink at most 8/4/2 times.
+     * Older builds stored a pixel limit ("32", "64", "128").
+     */
+    static int[] qualityLimits(String quality) {
+        switch (quality == null ? "" : quality) {
+            case QUALITY_LOW: case "32": case "64": return new int[]{64, 8};
+            case QUALITY_HIGH: return new int[]{256, 2};
+            case QUALITY_ORIGINAL: case "0": return new int[]{0, 1};
+            case QUALITY_MEDIUM: case "128": default: return new int[]{128, 4};
+        }
+    }
+
+    private static final String OPTIMIZER_JAR = "aw-mobile-optimizer.jar";
+
+    /**
+     * Puts the AtlantWorld Mobile Optimizer mod (our own, source in mobile-optimizer/) into the
+     * mods folder and writes its texture limit from the "Качество текстур" setting.
+     */
+    private static void installOptimizer(Context context, File instance) {
+        int[] limits = qualityLimits(LauncherPreferences.DEFAULT_PREF.getString(PREF_PACK_QUALITY, DEFAULT_QUALITY));
+        try {
+            File mods = new File(instance, "mods");
+            FileUtils.ensureDirectory(mods);
+            File jar = new File(mods, OPTIMIZER_JAR);
+            File tmp = new File(mods, OPTIMIZER_JAR + ".part");
+            try (java.io.InputStream in = context.getAssets().open("mods/" + OPTIMIZER_JAR);
+                 java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+            }
+            //noinspection ResultOfMethodCallIgnored
+            jar.delete();
+            if (!tmp.renameTo(jar)) throw new IOException("Could not save " + OPTIMIZER_JAR);
+            File config = new File(instance, "config");
+            FileUtils.ensureDirectory(config);
+            Tools.write(new File(config, "aw-mobile-optimizer.properties").getAbsolutePath(),
+                    "# Written by AtlantWorld Mobile on every launch, change it in the launcher settings\n"
+                            + "maxSpriteSize=" + limits[0] + "\nmaxShrinkFactor=" + limits[1] + "\n");
+        } catch (IOException e) {
+            Log.w(TAG, "Could not install the texture optimizer", e);
+        }
+    }
+
+    /** Earlier builds kept a downscaled copy of the pack (aw_X_mobile.zip); the mod replaces it. */
+    private static void removeOldMobileCopies(File instance, JSONObject state) {
+        File[] files = new File(instance, "resourcepacks").listFiles();
+        if (files != null) for (File f : files) {
+            if (f.getName().endsWith("_mobile.zip") || f.getName().endsWith("_mobile.zip.part")) //noinspection ResultOfMethodCallIgnored
+                f.delete();
+        }
+        java.util.Iterator<String> keys = state.keys();
+        List<String> old = new ArrayList<>();
+        while (keys.hasNext()) {
+            String k = keys.next();
+            if (k.startsWith("rp_mobile_")) old.add(k);
+        }
+        for (String k : old) state.remove(k);
+    }
+
+    /**
+     * Server list for the game: the addresses the PC launcher gets from the API plus
+     * mc.atlantworld.com, with the one that answers fastest from this phone first.
+     */
+    private static List<String[]> pickServers() {
+        List<String[]> servers = new ArrayList<>();
+        List<String[]> api = AtlantWorldApi.fetchServers();
+        for (String[] s : SERVERS) servers.add(s.clone());
+        if (api != null) {
+            for (String[] s : api) {
+                boolean known = false;
+                for (String[] have : servers) if (have[1].equalsIgnoreCase(s[1])) known = true;
+                if (!known) servers.add(s);
+            }
+        }
+        if (!LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_AUTO_SERVER, true)) return servers;
+        final long[] ping = new long[servers.size()];
+        Thread[] threads = new Thread[servers.size()];
+        for (int i = 0; i < servers.size(); i++) {
+            final int n = i;
+            threads[i] = new Thread(() -> ping[n] = AtlantWorldApi.measureLatency(servers.get(n)[1]));
+            threads[i].start();
+        }
+        for (Thread t : threads) {
+            try { t.join(6000); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+        }
+        Integer[] order = new Integer[servers.size()];
+        for (int i = 0; i < order.length; i++) order[i] = i;
+        // Reachable first, then by ping; the original order breaks ties.
+        java.util.Arrays.sort(order, (a, b) -> {
+            long pa = ping[a] < 0 ? Long.MAX_VALUE : ping[a], pb = ping[b] < 0 ? Long.MAX_VALUE : ping[b];
+            return pa != pb ? Long.compare(pa, pb) : Integer.compare(a, b);
+        });
+        List<String[]> sorted = new ArrayList<>();
+        for (int i = 0; i < order.length; i++) {
+            String[] s = servers.get(order[i]);
+            long p = ping[order[i]];
+            String name = i == 0 && p >= 0 ? "AtlantWorld ★ лучший пинг (" + p + " мс)"
+                    : s[0] + (p >= 0 ? " (" + p + " мс)" : "");
+            sorted.add(new String[]{name, s[1]});
+        }
+        Log.i(TAG, "Servers by ping: " + java.util.Arrays.toString(ping));
+        return sorted;
     }
 
     /** Writes an uncompressed NBT servers.dat with the AtlantWorld addresses and logo. */
@@ -362,12 +598,16 @@ public final class AtlantWorldInstaller {
             out.writeByte(9);
             out.writeUTF("servers");
             out.writeByte(10);
-            out.writeInt(SERVERS.length);
-            for (String[] server : SERVERS) {
+            List<String[]> servers = pickServers();
+            out.writeInt(servers.size());
+            for (String[] server : servers) {
                 out.writeByte(8); out.writeUTF("name"); out.writeUTF(server[0]);
                 out.writeByte(8); out.writeUTF("ip"); out.writeUTF(server[1]);
                 if (icon != null) { out.writeByte(8); out.writeUTF("icon"); out.writeUTF(icon); }
                 out.writeByte(1); out.writeUTF("hidden"); out.writeByte(0);
+                // "Server resource packs: enabled", so the server's pack downloads on join without a prompt
+                // even when the local copy could not be loaded.
+                out.writeByte(1); out.writeUTF("acceptTextures"); out.writeByte(1);
                 out.writeByte(0);
             }
             out.writeByte(0);
@@ -376,19 +616,29 @@ public final class AtlantWorldInstaller {
         }
     }
 
-    private static void writeProfile(String versionId, boolean touchController) {
+    private static void writeProfile(String versionId, String scheme) {
         LauncherProfiles.load();
         MinecraftProfile profile = LauncherProfiles.mainProfileJson.profiles.get(PROFILE_KEY);
         if (profile == null) profile = new MinecraftProfile();
         profile.icon = "atlantworld";
-        MinecraftProfile stockDefault = LauncherProfiles.mainProfileJson.profiles.get("(Default)");
-        if (stockDefault != null && "1.7.10".equals(stockDefault.lastVersionId)) {
-            stockDefault.name = "Minecraft 1.21.11";
-            stockDefault.lastVersionId = "1.21.11";
+        // Drop copies left by older builds, they all point at the same instance folder.
+        java.util.Iterator<java.util.Map.Entry<String, MinecraftProfile>> it =
+                LauncherProfiles.mainProfileJson.profiles.entrySet().iterator();
+        while (it.hasNext()) {
+            java.util.Map.Entry<String, MinecraftProfile> e = it.next();
+            if (!PROFILE_KEY.equals(e.getKey()) && ("./" + INSTANCE_DIR).equals(e.getValue().gameDir)) it.remove();
+        }
+        for (MinecraftProfile other : LauncherProfiles.mainProfileJson.profiles.values()) {
+            if ("1.7.10".equals(other.lastVersionId) && "Default".equals(other.name)) {
+                other.name = "Minecraft 1.21.11";
+                other.lastVersionId = "1.21.11";
+            }
         }
         // Only swap between our two layouts, a layout the player picked stays.
-        if (profile.controlFile == null || CONTROL_FILE.equals(profile.controlFile) || CONTROL_FILE_TC.equals(profile.controlFile)) {
-            profile.controlFile = touchController ? CONTROL_FILE_TC : CONTROL_FILE;
+        if (profile.controlFile == null || CONTROL_FILE.equals(profile.controlFile)
+                || CONTROL_FILE_TC.equals(profile.controlFile) || CONTROL_FILE_CLASSIC.equals(profile.controlFile)) {
+            profile.controlFile = SCHEME_TOUCH.equals(scheme) ? CONTROL_FILE_TC
+                    : SCHEME_CLASSIC.equals(scheme) ? CONTROL_FILE_CLASSIC : CONTROL_FILE;
         }
         profile.name = "AtlantWorld";
         profile.gameDir = "./" + INSTANCE_DIR;
@@ -398,6 +648,20 @@ public final class AtlantWorldInstaller {
         LauncherPreferences.DEFAULT_PREF.edit()
                 .putString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, PROFILE_KEY)
                 .apply();
+    }
+
+    /** Compares dotted numeric versions such as 0.19.3 and 0.19.5. */
+    static int compareVersions(String a, String b) {
+        String[] x = a.split("[.+-]"), y = b.split("[.+-]");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int p = i < x.length ? parseIntSafe(x[i]) : 0, q = i < y.length ? parseIntSafe(y[i]) : 0;
+            if (p != q) return Integer.compare(p, q);
+        }
+        return 0;
+    }
+
+    private static int parseIntSafe(String s) {
+        try { return Integer.parseInt(s); } catch (NumberFormatException e) { return 0; }
     }
 
     private static boolean modsPresent(File instance, JSONObject state) {

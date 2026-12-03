@@ -91,6 +91,37 @@ public final class AtlantWorldApi {
         return DEFAULT_SERVER;
     }
 
+    /** Server list the PC launcher shows, as {name, ip} pairs; null when the API is unreachable. */
+    @androidx.annotation.Nullable
+    public static List<String[]> fetchServers() {
+        try {
+            JSONArray servers = new JSONObject(DownloadUtils.downloadString(AtlantWorldInstaller.API + "/api/servers?region=ru"))
+                    .getJSONArray("servers");
+            List<String[]> list = new ArrayList<>();
+            for (int i = 0; i < servers.length(); i++) {
+                JSONObject s = servers.getJSONObject(i);
+                list.add(new String[]{s.optString("name", "AtlantWorld"), s.getString("ip")});
+            }
+            return list.isEmpty() ? null : list;
+        } catch (IOException | JSONException e) {
+            return null;
+        }
+    }
+
+    /** Connect time to the Minecraft port in milliseconds, best of two tries; -1 when unreachable. */
+    public static long measureLatency(String host) {
+        long best = -1;
+        for (int i = 0; i < 2; i++) {
+            try (Socket socket = new Socket()) {
+                long start = System.nanoTime();
+                socket.connect(new InetSocketAddress(host, 25565), 2500);
+                long ms = (System.nanoTime() - start) / 1_000_000L;
+                if (best < 0 || ms < best) best = ms;
+            } catch (IOException ignored) {}
+        }
+        return best;
+    }
+
     /** @return online player count, or -1 when the server did not answer */
     public static int pingOnline(String host, int port) {
         try (Socket socket = new Socket()) {

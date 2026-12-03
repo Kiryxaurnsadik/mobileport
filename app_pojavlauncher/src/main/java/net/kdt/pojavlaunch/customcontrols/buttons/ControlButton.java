@@ -21,6 +21,7 @@ import net.kdt.pojavlaunch.LwjglGlfwKeycode;
 import net.kdt.pojavlaunch.MainActivity;
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
+import net.kdt.pojavlaunch.atlantworld.PixelButtonStyle;
 import net.kdt.pojavlaunch.customcontrols.ControlData;
 import net.kdt.pojavlaunch.customcontrols.ControlLayout;
 import net.kdt.pojavlaunch.customcontrols.handleview.EditControlSideDialog;
@@ -31,6 +32,8 @@ import org.lwjgl.glfw.CallbackBridge;
 @SuppressLint({"ViewConstructor", "AppCompatCustomView"})
 public class ControlButton extends TextView implements ControlInterface {
     private final Paint mRectPaint = new Paint();
+    private PixelButtonStyle mPixelStyle;
+    private boolean mPixelAccent;
     protected ControlData mProperties;
     private final ControlLayout mControlLayout;
 
@@ -81,11 +84,36 @@ public class ControlButton extends TextView implements ControlInterface {
             mRectPaint.setAlpha(60);
         }
 
-        setText(properties.name);
+        if (PixelButtonStyle.isStyled(properties.name)) {
+            if (mPixelStyle == null) mPixelStyle = new PixelButtonStyle();
+            mPixelAccent = PixelButtonStyle.isAccent(properties.bgColor);
+            setTextColor(PixelButtonStyle.textColor(mPixelAccent));
+            setBackground(null);
+        } else if (mPixelStyle != null) {
+            mPixelStyle = null;
+            setTextColor(Color.WHITE);
+            setBackground();
+        }
+        setText(PixelButtonStyle.label(properties.name));
+    }
+
+    @Override
+    public void setBackground() {
+        if (mPixelStyle != null) {
+            setBackground(null);
+            return;
+        }
+        ControlInterface.super.setBackground();
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (mPixelStyle != null) {
+            boolean pressed = mIsToggled || isActivated();
+            mPixelStyle.draw(canvas, getWidth(), getHeight(), mProperties.name, pressed, mPixelAccent);
+            super.onDraw(canvas);
+            return;
+        }
         super.onDraw(canvas);
         if (mIsToggled || (!mProperties.isToggle && isActivated()))
             canvas.drawRoundRect(0, 0, getWidth(), getHeight(), mComputedRadius, mComputedRadius, mRectPaint);

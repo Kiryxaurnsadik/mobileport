@@ -6,6 +6,23 @@
         tools:overrideLibrary="dev.alexytomi.androidnsbypass"/>
 
     <uses-feature android:glEsVersion="0x00020000" />
+    <!-- Phones, tablets, foldables and Chromebooks: no touch screen or portrait mode needed -->
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.screen.landscape"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+    <supports-screens
+        android:smallScreens="true"
+        android:normalScreens="true"
+        android:largeScreens="true"
+        android:xlargeScreens="true"
+        android:anyDensity="true"
+        android:resizeable="true" />
     <uses-feature
         android:name="android.hardware.type.pc"
         android:required="false" />
@@ -61,6 +78,7 @@
         <activity
             android:name=".LauncherActivity"
             android:screenOrientation="sensorLandscape"
+            android:configChanges="keyboard|keyboardHidden|navigation"
             android:label="@string/app_short_name"
             android:windowSoftInputMode="adjustResize"/>
         <activity

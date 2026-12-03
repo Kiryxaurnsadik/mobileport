@@ -215,6 +215,8 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         bindService(gameServiceIntent, this, 0);
     }
 
+    private net.kdt.pojavlaunch.atlantworld.LoadingOverlay mLoadingOverlay;
+
     protected void initLayout(int resId) {
         setContentView(resId);
         bindValues();
@@ -228,6 +230,8 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
             if(!latestLogFile.exists() && !latestLogFile.createNewFile())
                 throw new IOException("Failed to create a new log file");
             Logger.begin(latestLogFile.getAbsolutePath());
+            // AtlantWorld loading screen over the black window and the vanilla loader.
+            if (mLoadingOverlay == null) mLoadingOverlay = net.kdt.pojavlaunch.atlantworld.LoadingOverlay.attach(this, mControlLayout, mDrawerPullButton);
             // FIXME: is it safe for multi thread?
             GLOBAL_CLIPBOARD = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             touchCharInput.setCharacterSender(new LwjglCharSender());
@@ -381,6 +385,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (mLoadingOverlay != null) mLoadingOverlay.hide();
         CallbackBridge.removeGrabListener(touchpad);
         CallbackBridge.removeGrabListener(minecraftGLView);
         ContextExecutor.clearActivity();

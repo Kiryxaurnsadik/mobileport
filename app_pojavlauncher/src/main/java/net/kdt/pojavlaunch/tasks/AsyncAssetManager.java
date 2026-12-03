@@ -81,7 +81,7 @@ public class AsyncAssetManager {
                 }
 
                 // AtlantWorld layouts: replaced when the app ships a new version of them.
-                for (String layout : new String[]{"atlantworld.json", "atlantworld_tc.json"}) {
+                for (String layout : new String[]{"atlantworld.json", "atlantworld_tc.json", "atlantworld_classic.json"}) {
                     String assetSha1;
                     try (InputStream is = ctx.getAssets().open(layout)) {
                         assetSha1 = new String(org.apache.commons.codec.binary.Hex.encodeHex(org.apache.commons.codec.digest.DigestUtils.sha1(is)));

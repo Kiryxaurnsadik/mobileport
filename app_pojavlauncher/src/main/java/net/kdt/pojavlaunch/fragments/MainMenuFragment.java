@@ -1,6 +1,5 @@
 package net.kdt.pojavlaunch.fragments;
 
-import static net.kdt.pojavlaunch.Tools.hasNoOnlineProfileDialog;
 import static net.kdt.pojavlaunch.Tools.hasOnlineProfile;
 import static net.kdt.pojavlaunch.Tools.openPath;
 import static net.kdt.pojavlaunch.Tools.shareLog;
@@ -62,6 +61,29 @@ public class MainMenuFragment extends Fragment {
     private TextView mOnlineCount;
     private TextView mNewsStatus;
     private android.widget.EditText mNickEdit;
+    private Button mAccountButton;
+    private final Runnable mAccountRefresher = this::refreshAccountButton;
+    /** News and online refresh like the PC launcher: on return to the screen and every 5 minutes. */
+    private static final long FEED_REFRESH_MS = 5 * 60 * 1000L;
+    private long mLastFeedLoad;
+    private final Runnable mFeedRefresher = new Runnable() {
+        @Override
+        public void run() {
+            refreshFeed(true);
+        }
+    };
+
+    private void refreshFeed(boolean force) {
+        if (mOnlineCount == null || !isAdded()) return;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (force || mLastFeedLoad == 0 || now - mLastFeedLoad > 60_000L) {
+            mLastFeedLoad = now;
+            loadNews();
+            loadOnline();
+        }
+        mOnlineCount.removeCallbacks(mFeedRefresher);
+        mOnlineCount.postDelayed(mFeedRefresher, FEED_REFRESH_MS);
+    }
     private final NewsAdapter mNewsAdapter = new NewsAdapter();
 
     public MainMenuFragment(){
@@ -81,7 +103,14 @@ public class MainMenuFragment extends Fragment {
         view.findViewById(R.id.aw_telegram_btn).setOnClickListener(v -> Tools.openURL(requireActivity(), URL_TELEGRAM));
         view.findViewById(R.id.aw_problems_btn).setOnClickListener(v -> showSupportDialog());
         view.findViewById(R.id.aw_footer).setOnClickListener(v -> showSupportDialog());
-        view.findViewById(R.id.aw_controls_btn).setOnClickListener(v -> startActivity(new Intent(requireContext(), CustomControlsActivity.class)));
+        view.findViewById(R.id.aw_controls_btn).setOnClickListener(v -> new AlertDialog.Builder(requireContext())
+                .setItems(new CharSequence[]{getString(R.string.aw_scheme_change), getString(R.string.aw_controls_edit),
+                        getString(R.string.aw_quality_change)}, (d, which) -> {
+                    if (which == 0) showSchemePicker(null);
+                    else if (which == 2) showQualityPicker(null);
+                    else startActivity(new Intent(requireContext(), CustomControlsActivity.class));
+                })
+                .show());
         view.findViewById(R.id.aw_settings_btn).setOnClickListener(v -> {
             View settings = requireActivity().findViewById(R.id.setting_button);
             if (settings != null) settings.performClick();
@@ -102,6 +131,8 @@ public class MainMenuFragment extends Fragment {
         editProfileButton.setOnClickListener(v -> mVersionSpinner.openProfileEditor(requireActivity()));
         mPlayButton.setOnClickListener(v -> onPlay());
 
+        mAccountButton = view.findViewById(R.id.aw_account_btn);
+        mAccountButton.setOnClickListener(v -> showAccountPicker());
         mNickEdit = view.findViewById(R.id.aw_nick_edit);
         view.findViewById(R.id.aw_nick_apply).setOnClickListener(v -> applyNickname());
         view.findViewById(R.id.aw_microsoft_btn).setOnClickListener(v ->
@@ -114,9 +145,176 @@ public class MainMenuFragment extends Fragment {
         RecyclerView news = view.findViewById(R.id.aw_news_list);
         news.setLayoutManager(new LinearLayoutManager(requireContext()));
         news.setAdapter(mNewsAdapter);
-        loadNews();
-        loadOnline();
         showUnofficialNoticeOnce();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (mAccountButton != null) mAccountButton.removeCallbacks(mAccountRefresher);
+        if (mOnlineCount != null) mOnlineCount.removeCallbacks(mFeedRefresher);
+    }
+
+    @Nullable
+    private com.kdt.mcgui.mcAccountSpinner accountSpinner() {
+        return requireActivity().findViewById(R.id.account_spinner);
+    }
+
+    /** The top bar is hidden on this screen, so the account lives on the home card. */
+    private void refreshAccountButton() {
+        if (mAccountButton == null || !isAdded()) return;
+        com.kdt.mcgui.mcAccountSpinner spinner = accountSpinner();
+        net.kdt.pojavlaunch.value.MinecraftAccount account = spinner == null ? null : spinner.getSelectedAccount();
+        String label = account == null
+                ? getString(R.string.aw_account_none)
+                : getString(R.string.aw_account_current, account.username);
+        if (!label.contentEquals(mAccountButton.getText())) mAccountButton.setText(label);
+        // Logins finish in the background, refresh the label for a little while.
+        mAccountButton.removeCallbacks(mAccountRefresher);
+        mAccountButton.postDelayed(mAccountRefresher, 1500);
+    }
+
+    private void showAccountPicker() {
+        com.kdt.mcgui.mcAccountSpinner spinner = accountSpinner();
+        if (spinner == null) return;
+        java.util.List<String> names = spinner.getAccountNames();
+        AlertDialog.Builder builder = new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.aw_account_pick)
+                .setPositiveButton(R.string.aw_account_add, (d, w) -> ExtraCore.setValue(ExtraConstants.SELECT_AUTH_METHOD, true))
+                .setNegativeButton(android.R.string.cancel, null);
+        if (names.isEmpty()) {
+            builder.setMessage(R.string.aw_account_empty);
+        } else {
+            net.kdt.pojavlaunch.value.MinecraftAccount current = spinner.getSelectedAccount();
+            int checked = current == null ? -1 : names.indexOf(current.username);
+            builder.setSingleChoiceItems(names.toArray(new String[0]), checked, (d, which) -> {
+                spinner.selectAccountByName(names.get(which));
+                refreshAccountButton();
+                d.dismiss();
+            });
+            if (current != null) {
+                builder.setNeutralButton(R.string.aw_account_delete, (d, w) -> new AlertDialog.Builder(requireContext())
+                        .setMessage(getString(R.string.aw_account_delete_confirm, current.username))
+                        .setPositiveButton(android.R.string.ok, (d2, w2) -> {
+                            spinner.removeCurrentAccount();
+                            refreshAccountButton();
+                        })
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show());
+            }
+        }
+        builder.show();
+    }
+
+    /**
+     * Warns once on phones where 1.21.11 with mods is likely to struggle: 32-bit only,
+     * under 3 GB of RAM, or Android older than 8. The game can still be started.
+     * @return true when the dialog is shown, Play continues from its button
+     */
+    private boolean showDeviceWarningOnce() {
+        if (LauncherPreferences.DEFAULT_PREF.getBoolean("atlantworld_device_warned", false)) return false;
+        List<String> problems = new ArrayList<>();
+        if (android.os.Build.SUPPORTED_64_BIT_ABIS.length == 0) problems.add(getString(R.string.aw_device_32bit));
+        int ram = Tools.getTotalDeviceMemory(requireContext());
+        if (ram < 3000) problems.add(getString(R.string.aw_device_ram, ram));
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O)
+            problems.add(getString(R.string.aw_device_android, android.os.Build.VERSION.RELEASE));
+        LauncherPreferences.DEFAULT_PREF.edit().putBoolean("atlantworld_device_warned", true).apply();
+        if (problems.isEmpty()) return false;
+        StringBuilder text = new StringBuilder(getString(R.string.aw_device_intro));
+        for (String p : problems) text.append("\n• ").append(p);
+        text.append("\n\n").append(getString(R.string.aw_device_tips));
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.aw_device_title)
+                .setMessage(text)
+                .setPositiveButton(R.string.aw_device_continue, (d, w) -> onPlay())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+        return true;
+    }
+
+    /** First-launch choice between the Bedrock-like control schemes, each with a preview. */
+    private void showSchemePicker(@Nullable Runnable then) {
+        String[][] schemes = {
+                {AtlantWorldInstaller.SCHEME_TOUCH, "Касание", String.valueOf(R.drawable.aw_scheme_touch), getString(R.string.aw_scheme_touch_desc)},
+                {AtlantWorldInstaller.SCHEME_CROSSHAIR, "Прицел", String.valueOf(R.drawable.aw_scheme_crosshair), getString(R.string.aw_scheme_crosshair_desc)},
+                {AtlantWorldInstaller.SCHEME_CLASSIC, "Классика", String.valueOf(R.drawable.aw_scheme_classic), getString(R.string.aw_scheme_classic_desc)},
+        };
+        showCardPicker(R.string.aw_scheme_pick_title, R.string.aw_scheme_pick_hint, schemes, then, item -> {
+            AtlantWorldInstaller.setControlScheme(item[0]);
+            Toast.makeText(requireContext(), getString(R.string.aw_scheme_chosen, item[1]), Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    /** Texture quality of the optimizer mod, picked once before the first game like the controls. */
+    private void showQualityPicker(@Nullable Runnable then) {
+        String[][] levels = {
+                {AtlantWorldInstaller.QUALITY_LOW, getString(R.string.aw_quality_low), String.valueOf(R.drawable.aw_quality_low), getString(R.string.aw_quality_low_desc)},
+                {AtlantWorldInstaller.QUALITY_MEDIUM, getString(R.string.aw_quality_medium), String.valueOf(R.drawable.aw_quality_medium), getString(R.string.aw_quality_medium_desc)},
+                {AtlantWorldInstaller.QUALITY_HIGH, getString(R.string.aw_quality_high), String.valueOf(R.drawable.aw_quality_high), getString(R.string.aw_quality_high_desc)},
+        };
+        showCardPicker(R.string.aw_quality_pick_title, R.string.aw_quality_pick_hint, levels, then, item -> {
+            LauncherPreferences.DEFAULT_PREF.edit()
+                    .putString(AtlantWorldInstaller.PREF_PACK_QUALITY, item[0])
+                    .putBoolean(AtlantWorldInstaller.PREF_QUALITY_CHOSEN, true).apply();
+            Toast.makeText(requireContext(), getString(R.string.aw_quality_chosen, item[1]), Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    private interface OnPick { void pick(String[] item); }
+
+    /** Dialog with picture cards: {key, title, drawable id, description}. */
+    private void showCardPicker(int titleRes, int hintRes, String[][] items, @Nullable Runnable then,
+                                OnPick onPick) {
+        Context ctx = requireContext();
+        float dp = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout row = new android.widget.LinearLayout(ctx);
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        row.setPadding((int) (12 * dp), (int) (4 * dp), (int) (12 * dp), 0);
+        AlertDialog dialog = new AlertDialog.Builder(ctx)
+                .setTitle(titleRes)
+                .setMessage(hintRes)
+                .setCancelable(then == null)
+                .create();
+        for (String[] item : items) {
+            android.widget.LinearLayout card = new android.widget.LinearLayout(ctx);
+            card.setOrientation(android.widget.LinearLayout.VERTICAL);
+            card.setBackgroundResource(R.drawable.aw_button);
+            card.setPadding((int) (6 * dp), (int) (6 * dp), (int) (6 * dp), (int) (8 * dp));
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins((int) (4 * dp), 0, (int) (4 * dp), 0);
+            android.widget.ImageView image = new android.widget.ImageView(ctx);
+            image.setImageResource(Integer.parseInt(item[2]));
+            image.setAdjustViewBounds(true);
+            card.addView(image, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            TextView title = new TextView(ctx);
+            title.setText(item[1]);
+            title.setTextColor(0xFFFFFFFF);
+            title.setTextSize(15);
+            title.setTypeface(null, android.graphics.Typeface.BOLD);
+            title.setPadding(0, (int) (6 * dp), 0, (int) (2 * dp));
+            card.addView(title);
+            TextView desc = new TextView(ctx);
+            desc.setText(item[3]);
+            desc.setTextColor(0xFFBBBBBB);
+            desc.setTextSize(11);
+            card.addView(desc);
+            card.setOnClickListener(v -> {
+                onPick.pick(item);
+                dialog.dismiss();
+                if (then != null) then.run();
+            });
+            row.addView(card, lp);
+        }
+        android.widget.ScrollView scroll = new android.widget.ScrollView(ctx);
+        scroll.addView(row);
+        dialog.setView(scroll);
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setLayout((int) (Math.min(getResources().getDisplayMetrics().widthPixels * 0.92f, 760 * dp)),
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
     }
 
     private void showUnofficialNoticeOnce() {
@@ -133,6 +331,15 @@ public class MainMenuFragment extends Fragment {
     private void onPlay() {
         if (ProgressKeeper.getTaskCount() > 0) {
             Toast.makeText(requireContext(), R.string.tasks_ongoing, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (showDeviceWarningOnce()) return;
+        if (AtlantWorldInstaller.getControlScheme() == null) {
+            showSchemePicker(this::onPlay);
+            return;
+        }
+        if (!LauncherPreferences.DEFAULT_PREF.getBoolean(AtlantWorldInstaller.PREF_QUALITY_CHOSEN, false)) {
+            showQualityPicker(this::onPlay);
             return;
         }
         String current = LauncherPreferences.DEFAULT_PREF.getString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, null);
@@ -190,14 +397,12 @@ public class MainMenuFragment extends Fragment {
             Toast.makeText(requireContext(), R.string.aw_nick_bad, Toast.LENGTH_LONG).show();
             return;
         }
-        hasNoOnlineProfileDialog(requireActivity(), () -> {
-            if (new File(Tools.DIR_ACCOUNT_NEW + "/" + nick + ".json").exists()) {
-                Toast.makeText(requireContext(), R.string.aw_nick_exists, Toast.LENGTH_LONG).show();
-                return;
-            }
-            ExtraCore.setValue(ExtraConstants.MOJANG_LOGIN_TODO, new String[]{nick, ""});
-            mNickEdit.setText("");
-        });
+        if (new File(Tools.DIR_ACCOUNT_NEW + "/" + nick + ".json").exists()) {
+            Toast.makeText(requireContext(), R.string.aw_nick_exists, Toast.LENGTH_LONG).show();
+            return;
+        }
+        ExtraCore.setValue(ExtraConstants.MOJANG_LOGIN_TODO, new String[]{nick, ""});
+        mNickEdit.setText("");
     }
 
     private void showSupportDialog() {
@@ -226,6 +431,7 @@ public class MainMenuFragment extends Fragment {
             Tools.runOnUiThread(() -> {
                 if (!isAdded()) return;
                 if (result == null || result.isEmpty()) {
+                    if (mNewsAdapter.getItemCount() > 0) return; // keep the news we already show
                     mNewsStatus.setVisibility(View.VISIBLE);
                     mNewsStatus.setText(R.string.aw_news_error);
                     return;
@@ -238,11 +444,23 @@ public class MainMenuFragment extends Fragment {
 
     private void loadOnline() {
         PojavApplication.sExecutorService.execute(() -> {
-            String host = AtlantWorldApi.fetchServerAddress();
-            int online = AtlantWorldApi.pingOnline(host, 25565);
+            // Every project address in turn (API list, then mc.atlantworld.com), two tries each.
+            java.util.LinkedHashSet<String> hosts = new java.util.LinkedHashSet<>();
+            java.util.List<String[]> api = AtlantWorldApi.fetchServers();
+            if (api != null) for (String[] s : api) hosts.add(s[1]);
+            hosts.add(AtlantWorldApi.fetchServerAddress());
+            hosts.add("mc.atlantworld.com");
+            int online = -1;
+            for (int attempt = 0; attempt < 2 && online < 0; attempt++) {
+                for (String host : hosts) {
+                    online = AtlantWorldApi.pingOnline(host, 25565);
+                    if (online >= 0) break;
+                }
+            }
+            final int count = online;
             Tools.runOnUiThread(() -> {
                 if (!isAdded()) return;
-                mOnlineCount.setText(online >= 0 ? getString(R.string.aw_online_count, online) : getString(R.string.aw_online_unknown));
+                mOnlineCount.setText(count >= 0 ? getString(R.string.aw_online_count, count) : getString(R.string.aw_online_unknown));
             });
         });
     }
@@ -260,6 +478,8 @@ public class MainMenuFragment extends Fragment {
     public void onResume() {
         super.onResume();
         mVersionSpinner.reloadProfiles();
+        refreshAccountButton();
+        refreshFeed(false);
     }
 
     private static class NewsAdapter extends RecyclerView.Adapter<NewsAdapter.Holder> {

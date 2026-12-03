@@ -1,16 +1,16 @@
 {
   "profiles": {
-    "atlantworld": {
+    "6a7d1a4e-0b5e-4c2a-9f3e-a71a9f000001": {
       "name": "AtlantWorld",
       "icon": "atlantworld",
       "lastVersionId": "fabric-loader-0.19.3-1.21.11",
       "gameDir": "./custom_instances/atlantworld",
       "controlFile": "atlantworld_tc.json"
     },
-    "vanilla-1.21.11": {
+    "6a7d1a4e-0b5e-4c2a-9f3e-a71a9f000002": {
       "name": "Minecraft 1.21.11",
       "lastVersionId": "1.21.11"
     }
   },
-  "selectedProfile": "atlantworld"
+  "selectedProfile": "6a7d1a4e-0b5e-4c2a-9f3e-a71a9f000001"
 }
