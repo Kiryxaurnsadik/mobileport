@@ -370,6 +370,15 @@ public class LauncherActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (!net.kdt.pojavlaunch.atlantworld.SignatureGuard.verify(this)) {
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle(R.string.aw_tamper_title)
+                    .setMessage(R.string.aw_tamper_message)
+                    .setCancelable(false)
+                    .setPositiveButton(android.R.string.ok, (d, w) -> finishAffinity())
+                    .show();
+            return;
+        }
         applyUiScale();
         androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
                 .registerOnSharedPreferenceChangeListener(mUiScaleListener);
