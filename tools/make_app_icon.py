@@ -56,6 +56,19 @@ def pixel_text(d, text, x, y, cell, fill, shadow):
                     d.rectangle([px, py, px + cell - 1, py + cell - 1], fill=fill)
 
 
+def notched(d, x0, y0, x1, y1, step, fill, steps=2):
+    """Rectangle with stepped pixel corners."""
+    for i in range(steps + 1):
+        inset = (steps - i) * step
+        d.rectangle([x0 + inset, y0 + i * step, x1 - inset, y1 - i * step], fill=fill)
+
+
+def notch_mask(size, step, steps):
+    m = Image.new("L", (size, size), 0)
+    notched(ImageDraw.Draw(m), 0, 0, size - 1, size - 1, step, 255, steps)
+    return m
+
+
 def foreground(size, scale=1.0):
     """Logo, ATLANTWORLD and the MOBILE plate, centred; scale < 1 for the adaptive safe zone."""
     layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
@@ -63,29 +76,22 @@ def foreground(size, scale=1.0):
     off = size * (1 - scale) / 2
     d = ImageDraw.Draw(layer)
     # logo with soft shadow
-    logo_size = int(380 * k)
+    logo_size = int(460 * k)
     logo = Image.open(LOGO).convert("RGBA").resize((logo_size, logo_size), Image.LANCZOS)
-    lx, ly = int(off + (1024 * k - logo_size) / 2), int(off + 130 * k)
+    lx, ly = int(off + (1024 * k - logo_size) / 2), int(off + 140 * k)
     glow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     glow.paste((0, 0, 0, 200), (lx, ly + int(14 * k)), logo)
     layer = Image.alpha_composite(layer, glow.filter(ImageFilter.GaussianBlur(18 * k)))
     layer.alpha_composite(logo, (lx, ly))
     d = ImageDraw.Draw(layer)
-    # ATLANTWORLD
-    font = ImageFont.truetype(BOLD, max(8, int(92 * k)))
-    text = "ATLANTWORLD"
-    tw = d.textlength(text, font=font)
-    tx, ty = off + (1024 * k - tw) / 2, off + 545 * k
-    d.text((tx + 5 * k, ty + 6 * k), text, font=font, fill=(0, 0, 0, 170))
-    d.text((tx, ty), text, font=font, fill=(255, 255, 255, 255))
     # MOBILE plate
     cell = max(1, int(17 * k))
     text_w = (6 * 6 - 1) * cell
     pw, ph = text_w + 10 * cell, 7 * cell + 6 * cell
-    px, py = int(off + (1024 * k - pw) / 2), int(off + 700 * k)
-    d.rectangle([px + cell, py + cell, px + pw + cell, py + ph + cell], fill=(0, 0, 0, 140))
-    d.rectangle([px, py, px + pw, py + ph], fill=ORANGE_LIGHT + (255,))
-    d.rectangle([px + cell, py + cell, px + pw - cell, py + ph - cell], fill=ORANGE + (255,))
+    px, py = int(off + (1024 * k - pw) / 2), int(off + 660 * k)
+    notched(d, px + cell, py + cell, px + pw + cell, py + ph + cell, cell, (0, 0, 0, 140))
+    notched(d, px, py, px + pw, py + ph, cell, ORANGE_LIGHT + (255,))
+    notched(d, px + cell, py + cell, px + pw - cell, py + ph - cell, cell, ORANGE + (255,))
     pixel_text(d, "MOBILE", px + 5 * cell, py + 3 * cell, cell, (255, 255, 255, 255), ORANGE_DARK + (255,))
     return layer
 
@@ -105,6 +111,9 @@ def rounded(img, radius_frac, circle=False):
 
 
 full = Image.alpha_composite(background(S), foreground(S))
+cut = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+cut.paste(full, (0, 0), notch_mask(S, S // 32, 3))  # pixel-cut corners
+full = cut
 if PREVIEW:
     full.save(PREVIEW)
 DENS = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
@@ -115,7 +124,7 @@ for name, f in DENS.items():
     adaptive = int(108 * f)
     folder = "%s/mipmap-%s/" % (RES, name)
     small = full.resize((legacy, legacy), Image.LANCZOS)
-    rounded(small, 0.18).save(folder + "ic_launcher.webp", lossless=True)
+    small.save(folder + "ic_launcher.webp", lossless=True)
     rounded(small, 0, circle=True).save(folder + "ic_launcher_round.webp", lossless=True)
     fg_big.resize((adaptive, adaptive), Image.LANCZOS).save(folder + "ic_launcher_foreground.webp", lossless=True)
     bg_big.resize((adaptive, adaptive), Image.LANCZOS).save(folder + "ic_launcher_background.webp", lossless=True)

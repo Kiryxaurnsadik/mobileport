@@ -62,8 +62,13 @@ public class LoadingOverlay extends FrameLayout implements Logger.eventLogListen
     private boolean mAlmostDone, mHidden;
     private long mLastLog;
 
-    public static LoadingOverlay attach(Activity activity) {
+    /** Views kept invisible (alpha 0) while loading, e.g. the touch buttons. */
+    private View[] mCovered = new View[0];
+
+    public static LoadingOverlay attach(Activity activity, View... covered) {
         LoadingOverlay overlay = new LoadingOverlay(activity);
+        overlay.mCovered = covered;
+        for (View v : covered) if (v != null) v.setAlpha(0f);
         ((ViewGroup) activity.getWindow().getDecorView()).addView(overlay,
                 new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         Logger.addLogListener(overlay);
@@ -249,6 +254,7 @@ public class LoadingOverlay extends FrameLayout implements Logger.eventLogListen
         mHidden = true;
         Logger.removeLogListener(this);
         mHandler.removeCallbacksAndMessages(null);
+        for (View v : mCovered) if (v != null) v.animate().alpha(1f).setDuration(600).start();
         animate().alpha(0f).setDuration(600).withEndAction(() -> {
             if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
         }).start();

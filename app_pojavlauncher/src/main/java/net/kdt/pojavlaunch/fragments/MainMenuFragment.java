@@ -413,11 +413,23 @@ public class MainMenuFragment extends Fragment {
 
     private void loadOnline() {
         PojavApplication.sExecutorService.execute(() -> {
-            String host = AtlantWorldApi.fetchServerAddress();
-            int online = AtlantWorldApi.pingOnline(host, 25565);
+            // Every project address in turn (API list, then mc.atlantworld.com), two tries each.
+            java.util.LinkedHashSet<String> hosts = new java.util.LinkedHashSet<>();
+            java.util.List<String[]> api = AtlantWorldApi.fetchServers();
+            if (api != null) for (String[] s : api) hosts.add(s[1]);
+            hosts.add(AtlantWorldApi.fetchServerAddress());
+            hosts.add("mc.atlantworld.com");
+            int online = -1;
+            for (int attempt = 0; attempt < 2 && online < 0; attempt++) {
+                for (String host : hosts) {
+                    online = AtlantWorldApi.pingOnline(host, 25565);
+                    if (online >= 0) break;
+                }
+            }
+            final int count = online;
             Tools.runOnUiThread(() -> {
                 if (!isAdded()) return;
-                mOnlineCount.setText(online >= 0 ? getString(R.string.aw_online_count, online) : getString(R.string.aw_online_unknown));
+                mOnlineCount.setText(count >= 0 ? getString(R.string.aw_online_count, count) : getString(R.string.aw_online_unknown));
             });
         });
     }

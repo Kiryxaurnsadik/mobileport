@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "com.kirillburnside.awoptimizer.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["SpriteLoaderMixin"],
+  "client": ["SpriteLoaderMixin", "ShaderSourceMixin"],
   "injectors": {"defaultRequire": 1}
 }
