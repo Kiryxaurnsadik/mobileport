@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AtlantWorld Mobile</title>
+<style>
+  :root { color-scheme: dark; --bg: #0f0f12; --card: #1b1b21; --text: #f3f3f5; --muted: #a1a1aa; --accent: #f97316; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+         font: 15px/1.5 -apple-system, system-ui, sans-serif; }
+  .head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .head img { width: 56px; height: 56px; image-rendering: pixelated; border-radius: 12px; }
+  h1 { font-size: 22px; margin: 0; }
+  .tag { display: inline-block; margin-top: 2px; padding: 2px 8px; border-radius: 6px;
+         background: rgba(249,115,22,.15); color: var(--accent); font-size: 12px; font-weight: 600; }
+  .card { background: var(--card); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+  .card h2 { font-size: 16px; margin: 0 0 6px; color: var(--accent); }
+  .card p, .card li { color: var(--muted); margin: 4px 0; }
+  ol { padding-left: 20px; margin: 4px 0; }
+  b { color: var(--text); }
+  code { background: #26262e; padding: 1px 6px; border-radius: 5px; color: var(--text); }
+  .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .links a { display: block; text-align: center; padding: 10px; border-radius: 10px; background: #26262e;
+             color: var(--text); text-decoration: none; font-weight: 600; }
+  .links a.main { background: linear-gradient(135deg, #f97316, #dc2626); }
+</style>
+</head>
+<body>
+  <div class="head">
+    <img src="server_icon.png" alt="">
+    <div>
+      <h1>AtlantWorld Mobile</h1>
+      <span class="tag">Неофициальный порт для iPhone и iPad</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Как начать</h2>
+    <ol>
+      <li>Включите JIT (StikDebug, SideJITServer или TrollStore). Без JIT игра не запустится.</li>
+      <li>Добавьте аккаунт: Microsoft или ник без лицензии.</li>
+      <li>Выберите профиль <b>AtlantWorld</b> внизу и нажмите <b>Играть</b>.</li>
+      <li>Первый запуск скачает Minecraft 1.21.11, Fabric и сборку сервера. Это займёт время.</li>
+      <li>В игре сервер <code>mc.atlantworld.com</code> уже первый в списке.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Управление</h2>
+    <p>Кнопка <b>F</b> — завести транспорт. «Команды» вверху открывают <code>/sit</code> и <code>/lay</code>.
+       «Ещё» — вид F5, список игроков, выбросить предмет и другие клавиши.
+       Раскладку можно изменить в разделе «Кастомное управление».</p>
+  </div>
+
+  <div class="card">
+    <h2>Важно</h2>
+    <p>Это неофициальный порт, AtlantWorld его не выпускает и не поддерживает.
+       Не пишите о нём в поддержку сервера. Вопросы и ошибки — в Discord <b>kirillburnside</b>.</p>
+    <p>Основано на Angel Aura Amethyst (GPL-3.0).</p>
+  </div>
+
+  <div class="links">
+    <a class="main" href="https://wiki.atlantworld.com/">Вики AtlantWorld</a>
+    <a href="https://github.com/Kiryxaurnsadik/mobileport">Исходный код</a>
+  </div>
+</body>
+</html>

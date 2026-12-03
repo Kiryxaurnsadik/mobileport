@@ -1,0 +1,94 @@
+name: iOS build
+
+on:
+  push:
+    paths:
+      - 'ios/**'
+      - 'mobile-optimizer/**'
+      - 'AW_VERSION'
+      - '.github/workflows/ios.yml'
+  pull_request:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: iPhone / iPad IPA
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Checkout iOS submodules
+        run: |
+          git submodule update --init --recursive --depth 1 \
+            ios/Natives/external/AFNetworking \
+            ios/Natives/external/DBNumberedSlider \
+            ios/Natives/external/MobileGlues \
+            ios/Natives/external/fishhook
+
+      - name: JDK 8 (launcher Java side)
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '8'
+
+      - name: Save JDK 8 path
+        run: echo "JDK8_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+
+      - name: JDK 21 (optimizer mod)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build AtlantWorld Mobile Optimizer mod
+        run: |
+          if [ -d mobile-optimizer ]; then
+            chmod +x gradlew
+            ./gradlew -p mobile-optimizer --no-daemon build
+            mkdir -p ios/Natives/resources/atlantworld
+            cp mobile-optimizer/build/libs/$(ls mobile-optimizer/build/libs | grep -v sources | head -1) \
+              ios/Natives/resources/atlantworld/aw-mobile-optimizer.jar
+          fi
+
+      - name: Tools
+        run: |
+          brew install ldid make || true
+          xcodebuild -version
+
+      - name: "Build IPA (sideload, AltStore / SideStore)"
+        working-directory: ios
+        run: |
+          gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=2 \
+            BOOTJDK="$JDK8_HOME/bin" BUILD_NUMBER=${{ github.run_number }} RELEASE=1
+
+      - name: Build TIPA (TrollStore)
+        working-directory: ios
+        run: |
+          gmake -j$(sysctl -n hw.ncpu) package PLATFORM=2 TROLLSTORE_JIT_ENT=1 \
+            BOOTJDK="$JDK8_HOME/bin" BUILD_NUMBER=${{ github.run_number }} RELEASE=1
+
+      - name: List artifacts
+        run: ls -la ios/artifacts
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: AtlantWorld-Mobile-iOS-ipa
+          path: ios/artifacts/AtlantWorld-Mobile-unofficial-*-ios.ipa
+          compression-level: 0
+
+      - name: Upload TIPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: AtlantWorld-Mobile-iOS-trollstore-tipa
+          path: ios/artifacts/AtlantWorld-Mobile-unofficial-*-ios-trollstore.tipa
+          compression-level: 0
