@@ -251,8 +251,9 @@ public final class AtlantWorldInstaller {
             String quality = LauncherPreferences.DEFAULT_PREF.getString(PREF_PACK_QUALITY, DEFAULT_QUALITY);
             android.content.SharedPreferences.Editor edit = LauncherPreferences.DEFAULT_PREF.edit()
                     .putBoolean(LoadingOverlay.PREF_GAME_READY, true);
-            if (!"32".equals(quality) && LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LOCAL_PACK, true)) {
-                String lower = "original".equals(quality) || "0".equals(quality) ? "128" : "128".equals(quality) ? "64" : "32";
+            int[] now = qualityLimits(quality);
+            if (now[0] != 64 && LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LOCAL_PACK, true)) {
+                String lower = now[0] == 0 ? QUALITY_HIGH : now[0] == 256 ? QUALITY_MEDIUM : QUALITY_LOW;
                 Log.w(TAG, "Previous start did not finish loading, texture limit " + quality + " -> " + lower);
                 edit.putString(PREF_PACK_QUALITY, lower);
             } else {
@@ -464,11 +465,28 @@ public final class AtlantWorldInstaller {
 
     public static final String PREF_AUTO_SERVER = "atlantworld_auto_server";
     public static final String PREF_LOCAL_PACK = "atlantworld_local_pack";
-    /** Texture limit of the optimizer mod: "128", "64" (default), "32" or "original". */
+    /** Texture quality of the optimizer mod: "low", "medium" (default), "high" or "original". */
     public static final String PREF_PACK_QUALITY = "atlantworld_pack_quality";
 
-    /** Default texture limit of the optimizer mod; "original" turns it off. */
-    public static final String DEFAULT_QUALITY = "64";
+    /** Texture quality presets of the optimizer mod (pref atlantworld_pack_quality). */
+    public static final String QUALITY_LOW = "low", QUALITY_MEDIUM = "medium", QUALITY_HIGH = "high", QUALITY_ORIGINAL = "original";
+    public static final String DEFAULT_QUALITY = QUALITY_MEDIUM;
+    public static final String PREF_QUALITY_CHOSEN = "atlantworld_quality_chosen";
+
+    /**
+     * {largest sprite side, largest shrink factor}. The factor cap keeps big shared texture sheets
+     * (the pack has 4096 px ones used by many models) readable: they shrink at most 8/4/2 times.
+     * Older builds stored a pixel limit ("32", "64", "128").
+     */
+    static int[] qualityLimits(String quality) {
+        switch (quality == null ? "" : quality) {
+            case QUALITY_LOW: case "32": case "64": return new int[]{64, 8};
+            case QUALITY_HIGH: return new int[]{256, 2};
+            case QUALITY_ORIGINAL: case "0": return new int[]{0, 1};
+            case QUALITY_MEDIUM: case "128": default: return new int[]{128, 4};
+        }
+    }
+
     private static final String OPTIMIZER_JAR = "aw-mobile-optimizer.jar";
 
     /**
@@ -476,9 +494,7 @@ public final class AtlantWorldInstaller {
      * mods folder and writes its texture limit from the "Качество текстур" setting.
      */
     private static void installOptimizer(Context context, File instance) {
-        String quality = LauncherPreferences.DEFAULT_PREF.getString(PREF_PACK_QUALITY, DEFAULT_QUALITY);
-        int limit;
-        try { limit = Integer.parseInt(quality); } catch (NumberFormatException e) { limit = 0; }
+        int[] limits = qualityLimits(LauncherPreferences.DEFAULT_PREF.getString(PREF_PACK_QUALITY, DEFAULT_QUALITY));
         try {
             File mods = new File(instance, "mods");
             FileUtils.ensureDirectory(mods);
@@ -497,7 +513,7 @@ public final class AtlantWorldInstaller {
             FileUtils.ensureDirectory(config);
             Tools.write(new File(config, "aw-mobile-optimizer.properties").getAbsolutePath(),
                     "# Written by AtlantWorld Mobile on every launch, change it in the launcher settings\n"
-                            + "maxSpriteSize=" + Math.max(0, limit) + "\n");
+                            + "maxSpriteSize=" + limits[0] + "\nmaxShrinkFactor=" + limits[1] + "\n");
         } catch (IOException e) {
             Log.w(TAG, "Could not install the texture optimizer", e);
         }

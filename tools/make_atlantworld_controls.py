@@ -63,27 +63,42 @@ def btn(name, keys, x, y, w=56, h=56, toggle=False, accent=False, game=True, men
 
 R = "${screen_width} - ${margin}"
 B = "${screen_height} - ${margin}"
+# The server scoreboard sits on the right, from the top to below the middle, so game buttons
+# keep to two low rows on the right and one row at the top centre.
+P = 52  # right cluster button size
+
+
+def col(i):
+    return R + " - ${width} - " + s(i * (P + 6))
+
+
+def row(i):
+    return B + " - ${height} - " + s(i * (P + 6))
+
+
+def top(i):
+    """Top centre row, i = -3..2 slots of 48 px around the middle."""
+    return "${screen_width} / 2 + " + s(i * 52)
+
+
 controls = [
-    # Right cluster: jump above sneak, sprint to the left, like Bedrock
-    btn("@jump", [K["SPACE"]], R + " - ${width} * 1.5", B + " - ${height} * 2.1", w=64, h=64, radius=100),
-    btn("@sneak", [K["LSHIFT"]], R + " - ${width} * 1.5", B + " - ${height}", w=64, h=56, toggle=True, radius=100),
-    btn("@sprint", [K["LCTRL"]], R + " - ${width} * 2.6", B + " - ${height} * 1.7", w=60, h=60, toggle=True, radius=100),
-    # AtlantWorld actions above the cluster
-    btn("@vehicle", [K["F"]], R + " - ${width} * 1.6", B + " - ${height} * 3.2", w=64, h=64, accent=True, radius=100),
-    btn("@player", [K["LSHIFT"], K["RMB"]], R + " - ${width} * 2.6", B + " - ${height} * 3.0", w=64, h=56, radius=40),
-    # Weapon buttons left of the cluster, like Bedrock's split controls: attack (LMB) and use/aim (RMB).
-    # Both hold while pressed, so bows, crossbows, shields and eating work.
-    btn("@attack", [K["LMB"]], R + " - ${width} * 4.0", B + " - ${height} * 1.6", w=60, h=60, radius=100),
-    btn("@use", [K["RMB"]], R + " - ${width} * 4.0", B + " - ${height} * 2.9", w=60, h=60, radius=100),
-    # Top centre: emote, chat, pause
-    btn("@emote", [K["B"]], "${screen_width} / 2 - ${width} * 1.6", "${margin}", w=52, h=40, radius=20),
-    btn("@chat", [K["T"]], "${screen_width} / 2 - ${width} * 0.5", "${margin}", w=52, h=40, radius=20),
-    btn("@pause", [K["ESC"]], "${screen_width} / 2 + ${width} * 0.6", "${margin}", w=52, h=40, radius=20),
+    # Right, bottom row: sneak, sprint, attack (LMB). Second row: jump, F, use/aim (RMB).
+    btn("@sneak", [K["LSHIFT"]], col(0), row(0), w=P, h=P, toggle=True),
+    btn("@sprint", [K["LCTRL"]], col(1), row(0), w=P, h=P, toggle=True),
+    btn("@attack", [K["LMB"]], col(2), row(0), w=P, h=P),
+    btn("@jump", [K["SPACE"]], col(0), row(1), w=P, h=P),
+    btn("@vehicle", [K["F"]], col(1), row(1), w=P, h=P, accent=True),
+    # Both mouse buttons hold while pressed, so bows, crossbows, shields and eating work.
+    btn("@use", [K["RMB"]], col(2), row(1), w=P, h=P),
+    # Top centre: player menu, emote, chat, pause, voice, mute
+    btn("@player", [K["LSHIFT"], K["RMB"]], top(-3), "${margin}", w=48, h=40),
+    btn("@emote", [K["B"]], top(-2), "${margin}", w=48, h=40),
+    btn("@chat", [K["T"]], top(-1), "${margin}", w=48, h=40),
+    btn("@pause", [K["ESC"]], top(0), "${margin}", w=48, h=40),
+    btn("@mic", [K["V"]], top(1), "${margin}", w=48, h=40),
+    btn("@mute", [K["M"]], top(2), "${margin}", w=48, h=40),
     # Inventory "..." next to the hotbar
-    btn("@inventory", [K["E"]], "${screen_width} / 2 + " + s(200), B + " - ${height}", w=44, h=40, radius=20),
-    # Voice chat quick access on the right edge
-    btn("@mic", [K["V"]], R + " - ${width}", "${margin} * 2 + " + s(44), w=56, h=40, radius=20),
-    btn("@mute", [K["M"]], R + " - ${width}", "${margin} * 3 + " + s(88), w=56, h=40, toggle=False, radius=20),
+    btn("@inventory", [K["E"]], "${screen_width} / 2 + " + s(200), B + " - ${height}", w=44, h=40),
     # Menus (inventory, chests): close, shift-click, keyboard
     btn("#Закрыть", [K["ESC"]], R + " - ${width}", "${margin}", w=96, h=40, game=False, menu=True, radius=20),
     btn("#Shift", [K["LSHIFT"]], "${margin}", B + " - ${height}", w=64, h=48, toggle=True, game=False, menu=True, radius=20),
@@ -150,14 +165,14 @@ json.dump(slim, open(dst_tc, "w", encoding="utf-8"), ensure_ascii=False, indent=
 print("touchcontroller variant buttons:", len(slim["mControlDataList"]))
 
 # Classic scheme: a D-pad with jump in the middle instead of the joystick, the rest stays.
-P = 56          # pad button size
+PAD = 56        # pad button size
 GAP = 4
 LX = "${margin} * 2"
-TY = "${screen_height} - ${margin} * 2 - " + s(3 * P + 2 * GAP)
+TY = "${screen_height} - ${margin} * 2 - " + s(3 * PAD + 2 * GAP)
 
 
-def pad(label, key, col, row):
-    b = btn(label, [key], LX + " + " + s(col * (P + GAP)), TY + " + " + s(row * (P + GAP)), w=P, h=P, radius=20)
+def pad(label, key, c, r):
+    b = btn(label, [key], LX + " + " + s(c * (PAD + GAP)), TY + " + " + s(r * (PAD + GAP)), w=PAD, h=PAD, radius=20)
     b["isSwipeable"] = True  # slide a finger between arrows like Bedrock
     return b
 

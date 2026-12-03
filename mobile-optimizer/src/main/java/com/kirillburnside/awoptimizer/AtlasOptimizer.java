@@ -31,11 +31,15 @@ import java.util.concurrent.atomic.AtomicLong;
  * same way; animations keep their frame grid. Works for any pack, including the one the server
  * sends on join, because it runs inside the game's own atlas building.
  *
- * Config: config/aw-mobile-optimizer.properties, maxSpriteSize = 128 (0 turns it off).
+ * Config: config/aw-mobile-optimizer.properties, maxSpriteSize = 128 (0 turns it off),
+ * maxShrinkFactor = 4 (largest shrink per side).
  */
 public final class AtlasOptimizer {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final int MAX = readLimit();
+    private static final Properties CONFIG = readConfig();
+    private static final int MAX = intProp("maxSpriteSize", 128);
+    /** Never shrink a sprite more than this many times per side, so big shared sheets stay readable. */
+    private static final int MAX_FACTOR = Math.max(1, intProp("maxShrinkFactor", 4));
     private static final AtomicInteger SHRUNK = new AtomicInteger();
     private static final AtomicLong SAVED = new AtomicLong();
 
@@ -45,7 +49,7 @@ public final class AtlasOptimizer {
         String path = atlas.getPath();
         // Interface pictures use nine-slice sizes in pixels and must stay sharp.
         if (MAX <= 0 || path.contains("gui") || path.contains("mob_effects") || path.contains("map_decorations")) return vanilla;
-        LOGGER.info("[AW Optimizer] atlas {}: sprites over {} px are shrunk", atlas, MAX);
+        LOGGER.info("[AW Optimizer] atlas {}: sprites over {} px are shrunk, at most {}x", atlas, MAX, MAX_FACTOR);
         return (id, resource) -> load(id, resource, sections, vanilla);
     }
 
@@ -79,13 +83,13 @@ public final class AtlasOptimizer {
             // Animation strips keep a whole number of frames: halve only while the frame divides.
             while (Math.max(frame.width(), frame.height()) / factor > MAX
                     && frame.width() % (factor * 2) == 0 && frame.height() % (factor * 2) == 0
-                    && frame.width() / (factor * 2) >= 16) {
+                    && frame.width() / (factor * 2) >= 16 && factor * 2 <= MAX_FACTOR) {
                 factor *= 2;
             }
         } else {
             // Single pictures may have any size (the server pack has 4096x3327 ones): UVs are
             // relative to the sprite, so the picture can be resampled to any smaller size.
-            while (Math.max(w, h) / factor > MAX && Math.min(w, h) / (factor * 2) >= 16) factor *= 2;
+            while (Math.max(w, h) / factor > MAX && Math.min(w, h) / (factor * 2) >= 16 && factor * 2 <= MAX_FACTOR) factor *= 2;
         }
         if (factor > 1 && image.format() == NativeImage.Format.RGBA) {
             int nw = Math.max(1, Math.round(w / (float) factor)), nh = Math.max(1, Math.round(h / (float) factor));
@@ -146,7 +150,7 @@ public final class AtlasOptimizer {
         return dst;
     }
 
-    private static int readLimit() {
+    private static Properties readConfig() {
         Path file = Path.of("config", "aw-mobile-optimizer.properties");
         Properties p = new Properties();
         try {
@@ -154,15 +158,20 @@ public final class AtlasOptimizer {
                 try (Reader r = Files.newBufferedReader(file)) { p.load(r); }
             } else {
                 Files.createDirectories(file.getParent());
-                Files.writeString(file, "# Largest sprite side in pixels before shrinking; 0 turns the optimizer off\nmaxSpriteSize=128\n");
+                Files.writeString(file, "# Largest sprite side in pixels before shrinking; 0 turns the optimizer off\n"
+                        + "maxSpriteSize=128\n# Largest shrink per side (2, 4, 8)\nmaxShrinkFactor=4\n");
             }
         } catch (IOException e) {
-            LOGGER.warn("[AW Optimizer] config not readable, using 128", e);
+            LOGGER.warn("[AW Optimizer] config not readable, using defaults", e);
         }
+        return p;
+    }
+
+    private static int intProp(String key, int fallback) {
         try {
-            return Integer.parseInt(p.getProperty("maxSpriteSize", "128").trim());
+            return Integer.parseInt(CONFIG.getProperty(key, String.valueOf(fallback)).trim());
         } catch (NumberFormatException e) {
-            return 128;
+            return fallback;
         }
     }
 }

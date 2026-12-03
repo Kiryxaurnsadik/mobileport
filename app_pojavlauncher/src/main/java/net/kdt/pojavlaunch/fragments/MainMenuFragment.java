@@ -104,8 +104,10 @@ public class MainMenuFragment extends Fragment {
         view.findViewById(R.id.aw_problems_btn).setOnClickListener(v -> showSupportDialog());
         view.findViewById(R.id.aw_footer).setOnClickListener(v -> showSupportDialog());
         view.findViewById(R.id.aw_controls_btn).setOnClickListener(v -> new AlertDialog.Builder(requireContext())
-                .setItems(new CharSequence[]{getString(R.string.aw_scheme_change), getString(R.string.aw_controls_edit)}, (d, which) -> {
+                .setItems(new CharSequence[]{getString(R.string.aw_scheme_change), getString(R.string.aw_controls_edit),
+                        getString(R.string.aw_quality_change)}, (d, which) -> {
                     if (which == 0) showSchemePicker(null);
+                    else if (which == 2) showQualityPicker(null);
                     else startActivity(new Intent(requireContext(), CustomControlsActivity.class));
                 })
                 .show());
@@ -233,22 +235,46 @@ public class MainMenuFragment extends Fragment {
 
     /** First-launch choice between the Bedrock-like control schemes, each with a preview. */
     private void showSchemePicker(@Nullable Runnable then) {
+        String[][] schemes = {
+                {AtlantWorldInstaller.SCHEME_TOUCH, "Касание", String.valueOf(R.drawable.aw_scheme_touch), getString(R.string.aw_scheme_touch_desc)},
+                {AtlantWorldInstaller.SCHEME_CROSSHAIR, "Прицел", String.valueOf(R.drawable.aw_scheme_crosshair), getString(R.string.aw_scheme_crosshair_desc)},
+                {AtlantWorldInstaller.SCHEME_CLASSIC, "Классика", String.valueOf(R.drawable.aw_scheme_classic), getString(R.string.aw_scheme_classic_desc)},
+        };
+        showCardPicker(R.string.aw_scheme_pick_title, R.string.aw_scheme_pick_hint, schemes, then, item -> {
+            AtlantWorldInstaller.setControlScheme(item[0]);
+            Toast.makeText(requireContext(), getString(R.string.aw_scheme_chosen, item[1]), Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    /** Texture quality of the optimizer mod, picked once before the first game like the controls. */
+    private void showQualityPicker(@Nullable Runnable then) {
+        String[][] levels = {
+                {AtlantWorldInstaller.QUALITY_LOW, getString(R.string.aw_quality_low), String.valueOf(R.drawable.aw_quality_low), getString(R.string.aw_quality_low_desc)},
+                {AtlantWorldInstaller.QUALITY_MEDIUM, getString(R.string.aw_quality_medium), String.valueOf(R.drawable.aw_quality_medium), getString(R.string.aw_quality_medium_desc)},
+                {AtlantWorldInstaller.QUALITY_HIGH, getString(R.string.aw_quality_high), String.valueOf(R.drawable.aw_quality_high), getString(R.string.aw_quality_high_desc)},
+        };
+        showCardPicker(R.string.aw_quality_pick_title, R.string.aw_quality_pick_hint, levels, then, item -> {
+            LauncherPreferences.DEFAULT_PREF.edit()
+                    .putString(AtlantWorldInstaller.PREF_PACK_QUALITY, item[0])
+                    .putBoolean(AtlantWorldInstaller.PREF_QUALITY_CHOSEN, true).apply();
+            Toast.makeText(requireContext(), getString(R.string.aw_quality_chosen, item[1]), Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    /** Dialog with picture cards: {key, title, drawable id, description}. */
+    private void showCardPicker(int titleRes, int hintRes, String[][] items, @Nullable Runnable then,
+                                java.util.function.Consumer<String[]> onPick) {
         Context ctx = requireContext();
         float dp = getResources().getDisplayMetrics().density;
         android.widget.LinearLayout row = new android.widget.LinearLayout(ctx);
         row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         row.setPadding((int) (12 * dp), (int) (4 * dp), (int) (12 * dp), 0);
         AlertDialog dialog = new AlertDialog.Builder(ctx)
-                .setTitle(R.string.aw_scheme_pick_title)
-                .setMessage(R.string.aw_scheme_pick_hint)
+                .setTitle(titleRes)
+                .setMessage(hintRes)
                 .setCancelable(then == null)
                 .create();
-        String[][] schemes = {
-                {AtlantWorldInstaller.SCHEME_TOUCH, "Касание", String.valueOf(R.drawable.aw_scheme_touch), String.valueOf(R.string.aw_scheme_touch_desc)},
-                {AtlantWorldInstaller.SCHEME_CROSSHAIR, "Прицел", String.valueOf(R.drawable.aw_scheme_crosshair), String.valueOf(R.string.aw_scheme_crosshair_desc)},
-                {AtlantWorldInstaller.SCHEME_CLASSIC, "Классика", String.valueOf(R.drawable.aw_scheme_classic), String.valueOf(R.string.aw_scheme_classic_desc)},
-        };
-        for (String[] scheme : schemes) {
+        for (String[] item : items) {
             android.widget.LinearLayout card = new android.widget.LinearLayout(ctx);
             card.setOrientation(android.widget.LinearLayout.VERTICAL);
             card.setBackgroundResource(R.drawable.aw_button);
@@ -257,24 +283,23 @@ public class MainMenuFragment extends Fragment {
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             lp.setMargins((int) (4 * dp), 0, (int) (4 * dp), 0);
             android.widget.ImageView image = new android.widget.ImageView(ctx);
-            image.setImageResource(Integer.parseInt(scheme[2]));
+            image.setImageResource(Integer.parseInt(item[2]));
             image.setAdjustViewBounds(true);
             card.addView(image, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             TextView title = new TextView(ctx);
-            title.setText(scheme[1]);
+            title.setText(item[1]);
             title.setTextColor(0xFFFFFFFF);
             title.setTextSize(15);
             title.setTypeface(null, android.graphics.Typeface.BOLD);
             title.setPadding(0, (int) (6 * dp), 0, (int) (2 * dp));
             card.addView(title);
             TextView desc = new TextView(ctx);
-            desc.setText(Integer.parseInt(scheme[3]));
+            desc.setText(item[3]);
             desc.setTextColor(0xFFBBBBBB);
             desc.setTextSize(11);
             card.addView(desc);
             card.setOnClickListener(v -> {
-                AtlantWorldInstaller.setControlScheme(scheme[0]);
-                Toast.makeText(ctx, getString(R.string.aw_scheme_chosen, scheme[1]), Toast.LENGTH_SHORT).show();
+                onPick.accept(item);
                 dialog.dismiss();
                 if (then != null) then.run();
             });
@@ -309,6 +334,10 @@ public class MainMenuFragment extends Fragment {
         if (showDeviceWarningOnce()) return;
         if (AtlantWorldInstaller.getControlScheme() == null) {
             showSchemePicker(this::onPlay);
+            return;
+        }
+        if (!LauncherPreferences.DEFAULT_PREF.getBoolean(AtlantWorldInstaller.PREF_QUALITY_CHOSEN, false)) {
+            showQualityPicker(this::onPlay);
             return;
         }
         String current = LauncherPreferences.DEFAULT_PREF.getString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, null);

@@ -89,17 +89,27 @@
     <string name="aw_device_continue" translatable="false">Всё равно играть</string>
     <string name="aw_pref_pack_title" translatable="false">Ресурспак AtlantWorld</string>
     <string name="aw_pref_pack_summary" translatable="false">Официальный ресурспак скачивается и обновляется лаунчером при каждом запуске, как на ПК. Текстуры облегчает наш мод AtlantWorld Mobile Optimizer прямо в игре, файл пака не меняется.</string>
-    <string name="aw_pref_pack_quality_title" translatable="false">Качество текстур (оптимизатор)</string>
+    <string name="aw_pref_pack_quality_title" translatable="false">Качество текстур моделей</string>
     <string-array name="aw_pack_quality_names" translatable="false">
-        <item>Высокое (до 128 px)</item>
-        <item>Сбалансированное (до 64 px), рекомендуется</item>
-        <item>Быстрое (до 32 px), для слабых телефонов</item>
-        <item>Оригинал, как на ПК, самая тяжёлая загрузка</item>
+        <item>Низкое: быстрее всего, для слабых телефонов</item>
+        <item>Среднее: рекомендуется</item>
+        <item>Высокое: чётче, нужен мощный телефон</item>
+        <item>Оригинал, как на ПК: самая тяжёлая загрузка</item>
     </string-array>
     <string-array name="aw_pack_quality_values" translatable="false">
-        <item>128</item>
-        <item>64</item>
-        <item>32</item>
+        <item>low</item>
+        <item>medium</item>
+        <item>high</item>
         <item>original</item>
     </string-array>
+    <string name="aw_quality_pick_title" translatable="false">Качество текстур моделей</string>
+    <string name="aw_quality_pick_hint" translatable="false">Ресурспак AtlantWorld очень большой. Мод-оптимизатор уменьшает крупные текстуры при загрузке, файл пака не меняется. Поменять можно потом: «Управление» или настройки.</string>
+    <string name="aw_quality_low" translatable="false">Низкое</string>
+    <string name="aw_quality_medium" translatable="false">Среднее</string>
+    <string name="aw_quality_high" translatable="false">Высокое</string>
+    <string name="aw_quality_low_desc" translatable="false">Текстуры до 64 px. Быстрая загрузка и мало памяти, детали размытые. Для слабых телефонов.</string>
+    <string name="aw_quality_medium_desc" translatable="false">Текстуры до 128 px. Модели хорошо читаются, загрузка в несколько раз легче, чем на ПК. Рекомендуется.</string>
+    <string name="aw_quality_high_desc" translatable="false">Текстуры до 256 px. Почти как на ПК, но загрузка дольше и нужно больше памяти.</string>
+    <string name="aw_quality_chosen" translatable="false">Качество текстур: %s</string>
+    <string name="aw_quality_change" translatable="false">Качество текстур моделей</string>
 </resources>
