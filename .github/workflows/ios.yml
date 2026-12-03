@@ -12,6 +12,10 @@ on:
       - 'ios/**'
       - '.github/workflows/ios.yml'
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'macOS runner label'
+        default: 'macos-15-intel'
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -20,7 +24,7 @@ concurrency:
 jobs:
   build:
     name: iPhone / iPad IPA
-    runs-on: macos-15
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 120
     steps:
       - name: Checkout
