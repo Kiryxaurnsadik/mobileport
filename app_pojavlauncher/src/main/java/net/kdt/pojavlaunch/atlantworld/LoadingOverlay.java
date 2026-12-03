@@ -46,6 +46,7 @@ public class LoadingOverlay extends FrameLayout implements Logger.eventLogListen
             "Первый запуск дольше обычного: игра готовит моды и ресурспак.",
             "Это неофициальный порт. Поддержка: Discord kirillburnside.",
     };
+    public static final String PREF_GAME_READY = "atlantworld_game_ready";
     private static final long SLIDE_MS = 7000;
     private static final long SKIP_AFTER_MS = 45_000;
     private static final long QUIET_HIDE_MS = 2500;
@@ -66,6 +67,8 @@ public class LoadingOverlay extends FrameLayout implements Logger.eventLogListen
         ((ViewGroup) activity.getWindow().getDecorView()).addView(overlay,
                 new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         Logger.addLogListener(overlay);
+        // Cleared until the game reports it is ready, the launcher reads it on the next start.
+        net.kdt.pojavlaunch.prefs.LauncherPreferences.DEFAULT_PREF.edit().putBoolean(PREF_GAME_READY, false).commit();
         return overlay;
     }
 
@@ -230,6 +233,7 @@ public class LoadingOverlay extends FrameLayout implements Logger.eventLogListen
         } else if (line.contains("Sound engine started")) {
             step("Почти готово", 95);
             mAlmostDone = true;
+            net.kdt.pojavlaunch.prefs.LauncherPreferences.DEFAULT_PREF.edit().putBoolean(PREF_GAME_READY, true).apply();
         }
     }
 

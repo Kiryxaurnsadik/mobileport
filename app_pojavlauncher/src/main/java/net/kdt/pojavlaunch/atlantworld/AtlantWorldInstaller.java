@@ -239,7 +239,17 @@ public final class AtlantWorldInstaller {
         }
 
         // Every launch: the game drops packs it could not load once, so keep ours switched on.
-        enableResourcePacks(state.optJSONArray("resource_packs"), new File(instance, "options.txt"));
+        // If the last start never got past loading, the 30 MB local pack is the usual suspect:
+        // leave it off and let the server send its pack on join (servers.dat accepts it).
+        boolean lastStartFailed = !LauncherPreferences.DEFAULT_PREF.getBoolean(LoadingOverlay.PREF_GAME_READY, true);
+        boolean localPack = LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LOCAL_PACK, true) && !lastStartFailed;
+        if (lastStartFailed && LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LOCAL_PACK, true)) {
+            Log.w(TAG, "Previous start did not finish loading, local resource pack switched off");
+            // Stays off until turned back on in the settings, so starts do not alternate.
+            LauncherPreferences.DEFAULT_PREF.edit().putBoolean(PREF_LOCAL_PACK, false)
+                    .putBoolean(LoadingOverlay.PREF_GAME_READY, true).apply();
+        }
+        enableResourcePacks(state.optJSONArray("resource_packs"), new File(instance, "options.txt"), localPack);
         writeServers(context, new File(instance, "servers.dat"));
 
         boolean lite = LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LITE_MODE, true);
@@ -395,7 +405,7 @@ public final class AtlantWorldInstaller {
         return true;
     }
 
-    private static void enableResourcePacks(@androidx.annotation.Nullable JSONArray ids, File options) {
+    private static void enableResourcePacks(@androidx.annotation.Nullable JSONArray ids, File options, boolean enable) {
         try {
             if (ids == null) return;
             List<String> packs = new ArrayList<>();
@@ -417,7 +427,11 @@ public final class AtlantWorldInstaller {
             for (int i = 0; i < current.length(); i++) list.add(current.optString(i));
             if (!list.contains("fabric")) list.add(0, "fabric");
             list.remove("file/roleplay.zip");
-            for (String pack : packs) if (!list.contains(pack)) list.add(pack);
+            for (String pack : packs) {
+                if (enable && !list.contains(pack)) list.add(pack);
+                if (!enable) list.remove(pack);
+            }
+            if (!enable) list.remove("file/aw_roleplay.zip");
             String line = "resourcePacks:" + new JSONArray(list).toString().replace("\\/", "/");
             if (index >= 0) lines.set(index, line);
             else lines.add(line);
@@ -430,6 +444,7 @@ public final class AtlantWorldInstaller {
     }
 
     public static final String PREF_AUTO_SERVER = "atlantworld_auto_server";
+    public static final String PREF_LOCAL_PACK = "atlantworld_local_pack";
 
     /**
      * Server list for the game: the addresses the PC launcher gets from the API plus

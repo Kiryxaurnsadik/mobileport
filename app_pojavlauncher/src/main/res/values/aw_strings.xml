@@ -87,4 +87,6 @@
     <string name="aw_device_android" translatable="false">старый Android %1$s, графика может не запуститься (лучше Android 8 и новее)</string>
     <string name="aw_device_tips" translatable="false">Оставьте включённым «Облегчённый режим» в настройках и закройте другие приложения перед игрой.</string>
     <string name="aw_device_continue" translatable="false">Всё равно играть</string>
+    <string name="aw_pref_pack_title" translatable="false">Ресурспак заранее</string>
+    <string name="aw_pref_pack_summary" translatable="false">Ресурспак AtlantWorld скачивается лаунчером и включается до входа на сервер. Если выключить, или если прошлый запуск не догрузился, ресурспак придёт от сервера при подключении.</string>
 </resources>
