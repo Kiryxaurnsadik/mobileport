@@ -66,6 +66,9 @@ jobs:
       - name: Tools
         run: |
           brew install ldid make || true
+          # Newest installed Xcode: upstream builds with the iOS 26 SDK.
+          XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
           xcodebuild -version
 
       - name: "Build IPA (sideload, AltStore / SideStore)"
