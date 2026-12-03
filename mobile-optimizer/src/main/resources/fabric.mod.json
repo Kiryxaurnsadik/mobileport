@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "aw_mobile_optimizer",
+  "version": "${version}",
+  "name": "AtlantWorld Mobile Optimizer",
+  "description": "Unofficial. Shrinks large textures while the game builds its texture atlases, so big server resource packs load faster and use less memory on phones. Models, GUI and fonts are left as they are.",
+  "authors": ["kirillburnside"],
+  "contact": {"issues": "Discord: kirillburnside"},
+  "license": "LGPL-3.0-only",
+  "environment": "client",
+  "entrypoints": {},
+  "mixins": ["aw_mobile_optimizer.mixins.json"],
+  "depends": {"fabricloader": ">=0.16.0", "minecraft": ">=1.21.11 <1.21.12"}
+}

@@ -39,7 +39,7 @@ def s(v):
 
 def btn(name, keys, x, y, w=56, h=56, toggle=False, accent=False, game=True, menu=False, radius=30, command=None):
     d = {
-        "bgColor": ACCENT if accent else DARK,
+        "bgColor": ACCENT if accent else 0,
         "cornerRadius": radius,
         "displayInGame": game,
         "displayInMenu": menu,
@@ -65,29 +65,29 @@ R = "${screen_width} - ${margin}"
 B = "${screen_height} - ${margin}"
 controls = [
     # Right cluster: jump above sneak, sprint to the left, like Bedrock
-    btn("▲", [K["SPACE"]], R + " - ${width} * 1.5", B + " - ${height} * 2.1", w=64, h=64, radius=100),
-    btn("▼", [K["LSHIFT"]], R + " - ${width} * 1.5", B + " - ${height}", w=64, h=56, toggle=True, radius=100),
-    btn("»", [K["LCTRL"]], R + " - ${width} * 2.6", B + " - ${height} * 1.7", w=60, h=60, toggle=True, radius=100),
+    btn("@jump", [K["SPACE"]], R + " - ${width} * 1.5", B + " - ${height} * 2.1", w=64, h=64, radius=100),
+    btn("@sneak", [K["LSHIFT"]], R + " - ${width} * 1.5", B + " - ${height}", w=64, h=56, toggle=True, radius=100),
+    btn("@sprint", [K["LCTRL"]], R + " - ${width} * 2.6", B + " - ${height} * 1.7", w=60, h=60, toggle=True, radius=100),
     # AtlantWorld actions above the cluster
-    btn("F", [K["F"]], R + " - ${width} * 1.6", B + " - ${height} * 3.2", w=64, h=64, accent=True, radius=100),
-    btn("👤", [K["LSHIFT"], K["RMB"]], R + " - ${width} * 2.6", B + " - ${height} * 3.0", w=64, h=56, radius=40),
+    btn("@vehicle", [K["F"]], R + " - ${width} * 1.6", B + " - ${height} * 3.2", w=64, h=64, accent=True, radius=100),
+    btn("@player", [K["LSHIFT"], K["RMB"]], R + " - ${width} * 2.6", B + " - ${height} * 3.0", w=64, h=56, radius=40),
     # Weapon buttons left of the cluster, like Bedrock's split controls: attack (LMB) and use/aim (RMB).
     # Both hold while pressed, so bows, crossbows, shields and eating work.
-    btn("⚔", [K["LMB"]], R + " - ${width} * 4.0", B + " - ${height} * 1.6", w=60, h=60, radius=100),
-    btn("🎯", [K["RMB"]], R + " - ${width} * 4.0", B + " - ${height} * 2.9", w=60, h=60, radius=100),
+    btn("@attack", [K["LMB"]], R + " - ${width} * 4.0", B + " - ${height} * 1.6", w=60, h=60, radius=100),
+    btn("@use", [K["RMB"]], R + " - ${width} * 4.0", B + " - ${height} * 2.9", w=60, h=60, radius=100),
     # Top centre: emote, chat, pause
-    btn("☺", [K["B"]], "${screen_width} / 2 - ${width} * 1.6", "${margin}", w=52, h=40, radius=20),
-    btn("💬", [K["T"]], "${screen_width} / 2 - ${width} * 0.5", "${margin}", w=52, h=40, radius=20),
-    btn("❚❚", [K["ESC"]], "${screen_width} / 2 + ${width} * 0.6", "${margin}", w=52, h=40, radius=20),
+    btn("@emote", [K["B"]], "${screen_width} / 2 - ${width} * 1.6", "${margin}", w=52, h=40, radius=20),
+    btn("@chat", [K["T"]], "${screen_width} / 2 - ${width} * 0.5", "${margin}", w=52, h=40, radius=20),
+    btn("@pause", [K["ESC"]], "${screen_width} / 2 + ${width} * 0.6", "${margin}", w=52, h=40, radius=20),
     # Inventory "..." next to the hotbar
-    btn("•••", [K["E"]], "${screen_width} / 2 + " + s(200), B + " - ${height}", w=44, h=40, radius=20),
+    btn("@inventory", [K["E"]], "${screen_width} / 2 + " + s(200), B + " - ${height}", w=44, h=40, radius=20),
     # Voice chat quick access on the right edge
-    btn("🎙", [K["V"]], R + " - ${width}", "${margin} * 2 + " + s(44), w=56, h=40, radius=20),
-    btn("🔇", [K["M"]], R + " - ${width}", "${margin} * 3 + " + s(88), w=56, h=40, toggle=False, radius=20),
+    btn("@mic", [K["V"]], R + " - ${width}", "${margin} * 2 + " + s(44), w=56, h=40, radius=20),
+    btn("@mute", [K["M"]], R + " - ${width}", "${margin} * 3 + " + s(88), w=56, h=40, toggle=False, radius=20),
     # Menus (inventory, chests): close, shift-click, keyboard
-    btn("Закрыть", [K["ESC"]], R + " - ${width}", "${margin}", w=96, h=40, game=False, menu=True, radius=20),
-    btn("Shift", [K["LSHIFT"]], "${margin}", B + " - ${height}", w=64, h=48, toggle=True, game=False, menu=True, radius=20),
-    btn("⌨", [K["KEYBOARD"]], "${margin} * 2 + " + s(64), B + " - ${height}", w=64, h=48, game=False, menu=True, radius=20),
+    btn("#Закрыть", [K["ESC"]], R + " - ${width}", "${margin}", w=96, h=40, game=False, menu=True, radius=20),
+    btn("#Shift", [K["LSHIFT"]], "${margin}", B + " - ${height}", w=64, h=48, toggle=True, game=False, menu=True, radius=20),
+    btn("@keyboard", [K["KEYBOARD"]], "${margin} * 2 + " + s(64), B + " - ${height}", w=64, h=48, game=False, menu=True, radius=20),
 ]
 
 
@@ -95,13 +95,13 @@ def drawer(name, x, y, items, accent=False):
     props = btn(name, [0], x, y, w=80, h=40, accent=accent, menu=True, radius=20)
     buttons = []
     for label, keys, command in items:
-        b = btn(label, keys, "0", "0", w=80, h=40, menu=True, radius=20, command=command)
+        b = btn("#" + label, keys, "0", "0", w=80, h=40, menu=True, radius=20, command=command)
         buttons.append(b)
     return {"orientation": "DOWN", "properties": props, "buttonProperties": buttons}
 
 
 drawers = [
-    drawer("Ещё", "${margin}", "${margin}", [
+    drawer("#Ещё", "${margin}", "${margin}", [
         ("G", [K["G"]], None),
         ("Вид F5", [K["F5"]], None),
         ("Игроки", [K["TAB"]], None),
@@ -112,7 +112,7 @@ drawers = [
         ("HUD F1", [K["F1"]], None),
         ("Ачивки L", [K["L"]], None),
     ]),
-    drawer("Команды", "${margin} * 2 + " + s(80), "${margin}", [
+    drawer("#Команды", "${margin} * 2 + " + s(80), "${margin}", [
         ("/sit", [0], "/sit"),
         ("/lay", [0], "/lay"),
     ], accent=True),
@@ -126,6 +126,10 @@ joystick.update({
     "dynamicY": "${screen_height} - ${height} - ${margin} * 2",
     "width": 170,
     "height": 170,
+    # Same palette as the pixel buttons (PixelButtonStyle)
+    "bgColor": 0x8CA7ADB5 - (1 << 32),
+    "strokeColor": 0xE6262A30 - (1 << 32),
+    "strokeWidth": 3,
 })
 
 layout = {
@@ -138,7 +142,7 @@ layout = {
 json.dump(layout, open(dst, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("buttons:", len(controls), "drawers:", len(drawers))
 
-TC_KEEP = {"F", "👤", "⚔", "🎯", "🎙", "🔇", "☺", "Закрыть", "Shift", "⌨"}
+TC_KEEP = {"@vehicle", "@player", "@attack", "@use", "@mic", "@mute", "@emote", "#Закрыть", "#Shift", "@keyboard"}
 slim = dict(layout)
 slim["mControlDataList"] = [c for c in controls if c["name"] in TC_KEEP]
 slim["mJoystickDataList"] = []
@@ -160,9 +164,9 @@ def pad(label, key, col, row):
 
 classic = dict(layout)
 classic["mControlDataList"] = [
-    pad("▲", K["W"], 1, 0), pad("◀", K["A"], 0, 1), pad("▶", K["D"], 2, 1), pad("▼", K["S"], 1, 2),
-    pad("⬤", K["SPACE"], 1, 1),
-] + [c for c in controls if c["name"] != "▲"]
+    pad("@up", K["W"], 1, 0), pad("@left", K["A"], 0, 1), pad("@right", K["D"], 2, 1), pad("@down", K["S"], 1, 2),
+    pad("@center", K["SPACE"], 1, 1),
+] + [c for c in controls if c["name"] != "@jump"]
 classic["mJoystickDataList"] = []
 json.dump(classic, open(dst_classic, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("classic variant buttons:", len(classic["mControlDataList"]))

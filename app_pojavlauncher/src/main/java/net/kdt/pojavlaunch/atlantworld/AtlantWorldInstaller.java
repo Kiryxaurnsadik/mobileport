@@ -238,25 +238,34 @@ public final class AtlantWorldInstaller {
             Tools.write(stateFile.getAbsolutePath(), state.toString());
         }
 
-        // Every launch: the game drops packs it could not load once, so keep ours switched on.
-        // The phone-optimized pack is new: give the local pack another chance once.
-        if (!LauncherPreferences.DEFAULT_PREF.getBoolean("atlantworld_pack_optimizer_seen", false)) {
-            LauncherPreferences.DEFAULT_PREF.edit().putBoolean("atlantworld_pack_optimizer_seen", true)
+        // Every launch: the official pack, downloaded and updated above like on the PC launcher,
+        // stays switched on unchanged. Heavy textures are made lighter inside the game by the
+        // AtlantWorld Mobile Optimizer mod while it builds the texture atlases.
+        if (!LauncherPreferences.DEFAULT_PREF.getBoolean("atlantworld_runtime_optimizer_seen", false)) {
+            // New optimizer: give the pack another chance once.
+            LauncherPreferences.DEFAULT_PREF.edit().putBoolean("atlantworld_runtime_optimizer_seen", true)
                     .putBoolean(PREF_LOCAL_PACK, true).putBoolean(LoadingOverlay.PREF_GAME_READY, true).apply();
         }
-        // If the last start never got past loading, the 30 MB local pack is the usual suspect:
-        // leave it off and let the server send its pack on join (servers.dat accepts it).
-        boolean lastStartFailed = !LauncherPreferences.DEFAULT_PREF.getBoolean(LoadingOverlay.PREF_GAME_READY, true);
-        boolean localPack = LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LOCAL_PACK, true) && !lastStartFailed;
-        if (lastStartFailed && LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LOCAL_PACK, true)) {
-            Log.w(TAG, "Previous start did not finish loading, local resource pack switched off");
-            // Stays off until turned back on in the settings, so starts do not alternate.
-            LauncherPreferences.DEFAULT_PREF.edit().putBoolean(PREF_LOCAL_PACK, false)
-                    .putBoolean(LoadingOverlay.PREF_GAME_READY, true).apply();
+        // A start that never finished loading: first make textures lighter, then leave the pack off.
+        if (!LauncherPreferences.DEFAULT_PREF.getBoolean(LoadingOverlay.PREF_GAME_READY, true)) {
+            String quality = LauncherPreferences.DEFAULT_PREF.getString(PREF_PACK_QUALITY, DEFAULT_QUALITY);
+            android.content.SharedPreferences.Editor edit = LauncherPreferences.DEFAULT_PREF.edit()
+                    .putBoolean(LoadingOverlay.PREF_GAME_READY, true);
+            if (!"32".equals(quality) && LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LOCAL_PACK, true)) {
+                String lower = "original".equals(quality) || "0".equals(quality) ? "128" : "128".equals(quality) ? "64" : "32";
+                Log.w(TAG, "Previous start did not finish loading, texture limit " + quality + " -> " + lower);
+                edit.putString(PREF_PACK_QUALITY, lower);
+            } else {
+                Log.w(TAG, "Previous start did not finish loading even with light textures, resource pack switched off");
+                edit.putBoolean(PREF_LOCAL_PACK, false);
+            }
+            edit.apply();
         }
-        JSONArray packIds = optimizePacks(instance, state, localPack);
+        boolean localPack = LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LOCAL_PACK, true);
+        removeOldMobileCopies(instance, state);
         Tools.write(stateFile.getAbsolutePath(), state.toString());
-        enableResourcePacks(packIds, new File(instance, "options.txt"), localPack);
+        installOptimizer(context, instance);
+        enableResourcePacks(state.optJSONArray("resource_packs"), new File(instance, "options.txt"), localPack);
         writeServers(context, new File(instance, "servers.dat"));
 
         boolean lite = LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LITE_MODE, true);
@@ -455,49 +464,59 @@ public final class AtlantWorldInstaller {
 
     public static final String PREF_AUTO_SERVER = "atlantworld_auto_server";
     public static final String PREF_LOCAL_PACK = "atlantworld_local_pack";
-    /** Texture limit for the phone copy of the server pack: "128" (default), "64" or "original". */
+    /** Texture limit of the optimizer mod: "128", "64" (default), "32" or "original". */
     public static final String PREF_PACK_QUALITY = "atlantworld_pack_quality";
 
+    /** Default texture limit of the optimizer mod; "original" turns it off. */
+    public static final String DEFAULT_QUALITY = "64";
+    private static final String OPTIMIZER_JAR = "aw-mobile-optimizer.jar";
+
     /**
-     * Makes (or reuses) the phone-optimized copy of each server pack, aw_X_mobile.zip, and returns
-     * the ids to enable: the mobile copies, or the originals when quality is "original" or the
-     * copy could not be built. The other variant is switched off in options.txt.
+     * Puts the AtlantWorld Mobile Optimizer mod (our own, source in mobile-optimizer/) into the
+     * mods folder and writes its texture limit from the "Качество текстур" setting.
      */
-    private static JSONArray optimizePacks(File instance, JSONObject state, boolean wanted) throws JSONException {
-        JSONArray ids = state.optJSONArray("resource_packs");
-        JSONArray result = new JSONArray();
-        if (ids == null) return result;
-        String quality = LauncherPreferences.DEFAULT_PREF.getString(PREF_PACK_QUALITY, "128");
+    private static void installOptimizer(Context context, File instance) {
+        String quality = LauncherPreferences.DEFAULT_PREF.getString(PREF_PACK_QUALITY, DEFAULT_QUALITY);
         int limit;
         try { limit = Integer.parseInt(quality); } catch (NumberFormatException e) { limit = 0; }
-        File packDir = new File(instance, "resourcepacks");
-        for (int i = 0; i < ids.length(); i++) {
-            String id = ids.getString(i);
-            String file = id.substring("file/".length());
-            String mobileFile = file.replaceAll("\\.zip$", "") + "_mobile.zip";
-            File mobile = new File(packDir, mobileFile);
-            if (limit <= 0 || !wanted) {
-                result.put(id);
-                continue;
+        try {
+            File mods = new File(instance, "mods");
+            FileUtils.ensureDirectory(mods);
+            File jar = new File(mods, OPTIMIZER_JAR);
+            File tmp = new File(mods, OPTIMIZER_JAR + ".part");
+            try (java.io.InputStream in = context.getAssets().open("mods/" + OPTIMIZER_JAR);
+                 java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
             }
-            String key = "rp_mobile_" + file;
-            String stamp = limit + ":" + state.optString("resourcepacks.zip");
-            if (!mobile.isFile() || !stamp.equals(state.optString(key))) {
-                try {
-                    progress(96, R.string.aw_progress_optimize, file);
-                    MobilePackOptimizer.optimize(new File(packDir, file), mobile, limit,
-                            (done, total) -> progress(96, R.string.aw_progress_optimize_count, done, total));
-                    state.put(key, stamp);
-                } catch (IOException e) {
-                    Log.w(TAG, "Could not optimize " + file + ", using the original", e);
-                    state.remove(key);
-                    result.put(id);
-                    continue;
-                }
-            }
-            result.put("file/" + mobileFile);
+            //noinspection ResultOfMethodCallIgnored
+            jar.delete();
+            if (!tmp.renameTo(jar)) throw new IOException("Could not save " + OPTIMIZER_JAR);
+            File config = new File(instance, "config");
+            FileUtils.ensureDirectory(config);
+            Tools.write(new File(config, "aw-mobile-optimizer.properties").getAbsolutePath(),
+                    "# Written by AtlantWorld Mobile on every launch, change it in the launcher settings\n"
+                            + "maxSpriteSize=" + Math.max(0, limit) + "\n");
+        } catch (IOException e) {
+            Log.w(TAG, "Could not install the texture optimizer", e);
         }
-        return result;
+    }
+
+    /** Earlier builds kept a downscaled copy of the pack (aw_X_mobile.zip); the mod replaces it. */
+    private static void removeOldMobileCopies(File instance, JSONObject state) {
+        File[] files = new File(instance, "resourcepacks").listFiles();
+        if (files != null) for (File f : files) {
+            if (f.getName().endsWith("_mobile.zip") || f.getName().endsWith("_mobile.zip.part")) //noinspection ResultOfMethodCallIgnored
+                f.delete();
+        }
+        java.util.Iterator<String> keys = state.keys();
+        List<String> old = new ArrayList<>();
+        while (keys.hasNext()) {
+            String k = keys.next();
+            if (k.startsWith("rp_mobile_")) old.add(k);
+        }
+        for (String k : old) state.remove(k);
     }
 
     /**

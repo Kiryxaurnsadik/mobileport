@@ -85,8 +85,13 @@ public class LauncherActivity extends BaseActivity {
      * application configuration, so the density is patched on the activity resources instead.
      */
     private void applyUiScale() {
-        int percent = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
-                .getInt(PREF_UI_SCALE, 100);
+        android.content.SharedPreferences prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this);
+        if (!prefs.contains(PREF_UI_SCALE)) {
+            // Tablets and Chromebooks: a little larger by default so the screen is not half empty
+            int sw = android.content.res.Resources.getSystem().getConfiguration().smallestScreenWidthDp;
+            prefs.edit().putInt(PREF_UI_SCALE, sw >= 720 ? 120 : sw >= 600 ? 110 : 100).apply();
+        }
+        int percent = prefs.getInt(PREF_UI_SCALE, 100);
         if (percent < 70 || percent > 130) percent = 100;
         android.content.res.Resources res = getResources();
         android.util.DisplayMetrics system = android.content.res.Resources.getSystem().getDisplayMetrics();
