@@ -73,45 +73,57 @@ public final class AtlasOptimizer {
             image.close();
             return vanilla.loadSprite(id, resource);
         }
+        boolean animated = animation.isPresent() && (frame.width() != w || frame.height() != h);
         int factor = 1;
-        while (Math.max(frame.width(), frame.height()) / factor > MAX
-                && frame.width() % (factor * 2) == 0 && frame.height() % (factor * 2) == 0
-                && frame.width() / (factor * 2) >= 16 && frame.height() / (factor * 2) >= 1) {
-            factor *= 2;
+        if (animated) {
+            // Animation strips keep a whole number of frames: halve only while the frame divides.
+            while (Math.max(frame.width(), frame.height()) / factor > MAX
+                    && frame.width() % (factor * 2) == 0 && frame.height() % (factor * 2) == 0
+                    && frame.width() / (factor * 2) >= 16) {
+                factor *= 2;
+            }
+        } else {
+            // Single pictures may have any size (the server pack has 4096x3327 ones): UVs are
+            // relative to the sprite, so the picture can be resampled to any smaller size.
+            while (Math.max(w, h) / factor > MAX && Math.min(w, h) / (factor * 2) >= 16) factor *= 2;
         }
         if (factor > 1 && image.format() == NativeImage.Format.RGBA) {
-            NativeImage small = shrink(image, factor);
+            int nw = Math.max(1, Math.round(w / (float) factor)), nh = Math.max(1, Math.round(h / (float) factor));
+            NativeImage small = shrink(image, nw, nh);
             if (small != null) {
-                SAVED.addAndGet((long) w * h - (long) small.getWidth() * small.getHeight());
+                SAVED.addAndGet((long) w * h - (long) nw * nh);
                 if (SHRUNK.incrementAndGet() % 250 == 0) {
                     LOGGER.info("[AW Optimizer] {} sprites shrunk, {} M pixels saved", SHRUNK.get(), SAVED.get() / 1_000_000);
                 }
                 image.close();
                 image = small;
-                frame = new FrameSize(frame.width() / factor, frame.height() / factor);
+                frame = animated ? new FrameSize(frame.width() / factor, frame.height() / factor) : new FrameSize(nw, nh);
             }
+        } else if (Math.max(frame.width(), frame.height()) > 1024) {
+            LOGGER.warn("[AW Optimizer] kept large sprite {} {}x{} (frame {}x{})", id, w, h, frame.width(), frame.height());
         }
         return new SpriteContents(id, frame, image, animation, extra, texture);
     }
 
-    /** Box filter weighted by alpha, so transparent pixels do not darken edges; cutout stays cutout. */
-    private static NativeImage shrink(NativeImage src, int f) {
-        int w = src.getWidth() / f, h = src.getHeight() / f;
+    /** Area filter weighted by alpha, so transparent pixels do not darken edges; cutout stays cutout. */
+    private static NativeImage shrink(NativeImage src, int w, int h) {
+        int sw = src.getWidth(), sh = src.getHeight();
         NativeImage dst = new NativeImage(NativeImage.Format.RGBA, w, h, false);
-        int area = f * f;
         boolean binaryAlpha = true;
-        for (int y = 0; y < src.getHeight() && binaryAlpha; y++) {
-            for (int x = 0; x < src.getWidth(); x++) {
+        for (int y = 0; y < sh && binaryAlpha; y++) {
+            for (int x = 0; x < sw; x++) {
                 int a = (src.getPixel(x, y) >>> 24);
                 if (a != 0 && a != 255) { binaryAlpha = false; break; }
             }
         }
         for (int y = 0; y < h; y++) {
+            int y0 = (int) ((long) y * sh / h), y1 = Math.max(y0 + 1, (int) ((long) (y + 1) * sh / h));
             for (int x = 0; x < w; x++) {
+                int x0 = (int) ((long) x * sw / w), x1 = Math.max(x0 + 1, (int) ((long) (x + 1) * sw / w));
                 long r = 0, g = 0, b = 0, a = 0;
-                for (int dy = 0; dy < f; dy++) {
-                    for (int dx = 0; dx < f; dx++) {
-                        int p = src.getPixel(x * f + dx, y * f + dy);
+                for (int sy = y0; sy < y1; sy++) {
+                    for (int sx = x0; sx < x1; sx++) {
+                        int p = src.getPixel(sx, sy);
                         int pa = p >>> 24;
                         a += pa;
                         r += (long) (p & 0xFF) * pa;
@@ -119,14 +131,14 @@ public final class AtlasOptimizer {
                         b += (long) ((p >>> 16) & 0xFF) * pa;
                     }
                 }
-                int outA;
+                int area = (y1 - y0) * (x1 - x0);
                 int cr = 0, cg = 0, cb = 0;
                 if (a > 0) {
                     cr = (int) (r / a);
                     cg = (int) (g / a);
                     cb = (int) (b / a);
                 }
-                outA = (int) (a / area);
+                int outA = (int) (a / area);
                 if (binaryAlpha) outA = outA >= 128 ? 255 : 0;
                 dst.setPixel(x, y, (outA << 24) | (cb << 16) | (cg << 8) | cr);
             }
