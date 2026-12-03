@@ -54,22 +54,6 @@ jobs:
           name: AtlantWorld-Mobile-unofficial
           path: out/
 
-      - name: Build obfuscated test APK (R8)
-        continue-on-error: true
-        run: |
-          gradle :app_pojavlauncher:assembleProguard
-          mkdir -p obf
-          mv app_pojavlauncher/build/outputs/apk/proguard/app_pojavlauncher-proguard.apk \
-            obf/AtlantWorld-Mobile-unofficial-obfuscated.apk
-          sha256sum obf/*.apk > obf/sha256.txt
-
-      - name: Upload obfuscated test APK
-        if: hashFiles('obf/*.apk') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: AtlantWorld-Mobile-unofficial-obfuscated-test
-          path: obf/
-
       - name: Publish release for in-app updates
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
