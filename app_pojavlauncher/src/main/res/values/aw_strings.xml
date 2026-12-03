@@ -89,4 +89,17 @@
     <string name="aw_device_continue" translatable="false">Всё равно играть</string>
     <string name="aw_pref_pack_title" translatable="false">Ресурспак заранее</string>
     <string name="aw_pref_pack_summary" translatable="false">Ресурспак AtlantWorld скачивается лаунчером и включается до входа на сервер. Если выключить, или если прошлый запуск не догрузился, ресурспак придёт от сервера при подключении.</string>
+    <string name="aw_progress_optimize" translatable="false">AtlantWorld: оптимизирую ресурспак для телефона (%s), только один раз</string>
+    <string name="aw_progress_optimize_count" translatable="false">AtlantWorld: оптимизирую ресурспак: %1$d из %2$d файлов</string>
+    <string name="aw_pref_pack_quality_title" translatable="false">Качество текстур ресурспака</string>
+    <string-array name="aw_pack_quality_names" translatable="false">
+        <item>Сбалансированное (до 128 px) — быстрее загрузка</item>
+        <item>Быстрое (до 64 px) — для слабых телефонов</item>
+        <item>Оригинал — как на ПК, самая долгая загрузка</item>
+    </string-array>
+    <string-array name="aw_pack_quality_values" translatable="false">
+        <item>128</item>
+        <item>64</item>
+        <item>original</item>
+    </string-array>
 </resources>

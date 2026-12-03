@@ -239,6 +239,11 @@ public final class AtlantWorldInstaller {
         }
 
         // Every launch: the game drops packs it could not load once, so keep ours switched on.
+        // The phone-optimized pack is new: give the local pack another chance once.
+        if (!LauncherPreferences.DEFAULT_PREF.getBoolean("atlantworld_pack_optimizer_seen", false)) {
+            LauncherPreferences.DEFAULT_PREF.edit().putBoolean("atlantworld_pack_optimizer_seen", true)
+                    .putBoolean(PREF_LOCAL_PACK, true).putBoolean(LoadingOverlay.PREF_GAME_READY, true).apply();
+        }
         // If the last start never got past loading, the 30 MB local pack is the usual suspect:
         // leave it off and let the server send its pack on join (servers.dat accepts it).
         boolean lastStartFailed = !LauncherPreferences.DEFAULT_PREF.getBoolean(LoadingOverlay.PREF_GAME_READY, true);
@@ -249,7 +254,9 @@ public final class AtlantWorldInstaller {
             LauncherPreferences.DEFAULT_PREF.edit().putBoolean(PREF_LOCAL_PACK, false)
                     .putBoolean(LoadingOverlay.PREF_GAME_READY, true).apply();
         }
-        enableResourcePacks(state.optJSONArray("resource_packs"), new File(instance, "options.txt"), localPack);
+        JSONArray packIds = optimizePacks(instance, state, localPack);
+        Tools.write(stateFile.getAbsolutePath(), state.toString());
+        enableResourcePacks(packIds, new File(instance, "options.txt"), localPack);
         writeServers(context, new File(instance, "servers.dat"));
 
         boolean lite = LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_LITE_MODE, true);
@@ -428,8 +435,11 @@ public final class AtlantWorldInstaller {
             if (!list.contains("fabric")) list.add(0, "fabric");
             list.remove("file/roleplay.zip");
             for (String pack : packs) {
-                if (enable && !list.contains(pack)) list.add(pack);
-                if (!enable) list.remove(pack);
+                // Only one variant of each pack: the original or its _mobile copy.
+                String base = pack.replace("_mobile.zip", ".zip");
+                list.remove(base);
+                list.remove(base.replace(".zip", "_mobile.zip"));
+                if (enable) list.add(pack);
             }
             if (!enable) list.remove("file/aw_roleplay.zip");
             String line = "resourcePacks:" + new JSONArray(list).toString().replace("\\/", "/");
@@ -445,6 +455,50 @@ public final class AtlantWorldInstaller {
 
     public static final String PREF_AUTO_SERVER = "atlantworld_auto_server";
     public static final String PREF_LOCAL_PACK = "atlantworld_local_pack";
+    /** Texture limit for the phone copy of the server pack: "128" (default), "64" or "original". */
+    public static final String PREF_PACK_QUALITY = "atlantworld_pack_quality";
+
+    /**
+     * Makes (or reuses) the phone-optimized copy of each server pack, aw_X_mobile.zip, and returns
+     * the ids to enable: the mobile copies, or the originals when quality is "original" or the
+     * copy could not be built. The other variant is switched off in options.txt.
+     */
+    private static JSONArray optimizePacks(File instance, JSONObject state, boolean wanted) throws JSONException {
+        JSONArray ids = state.optJSONArray("resource_packs");
+        JSONArray result = new JSONArray();
+        if (ids == null) return result;
+        String quality = LauncherPreferences.DEFAULT_PREF.getString(PREF_PACK_QUALITY, "128");
+        int limit;
+        try { limit = Integer.parseInt(quality); } catch (NumberFormatException e) { limit = 0; }
+        File packDir = new File(instance, "resourcepacks");
+        for (int i = 0; i < ids.length(); i++) {
+            String id = ids.getString(i);
+            String file = id.substring("file/".length());
+            String mobileFile = file.replaceAll("\\.zip$", "") + "_mobile.zip";
+            File mobile = new File(packDir, mobileFile);
+            if (limit <= 0 || !wanted) {
+                result.put(id);
+                continue;
+            }
+            String key = "rp_mobile_" + file;
+            String stamp = limit + ":" + state.optString("resourcepacks.zip");
+            if (!mobile.isFile() || !stamp.equals(state.optString(key))) {
+                try {
+                    progress(96, R.string.aw_progress_optimize, file);
+                    MobilePackOptimizer.optimize(new File(packDir, file), mobile, limit,
+                            (done, total) -> progress(96, R.string.aw_progress_optimize_count, done, total));
+                    state.put(key, stamp);
+                } catch (IOException e) {
+                    Log.w(TAG, "Could not optimize " + file + ", using the original", e);
+                    state.remove(key);
+                    result.put(id);
+                    continue;
+                }
+            }
+            result.put("file/" + mobileFile);
+        }
+        return result;
+    }
 
     /**
      * Server list for the game: the addresses the PC launcher gets from the API plus

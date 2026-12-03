@@ -30,6 +30,13 @@
             android:key="atlantworld_local_pack"
             android:title="@string/aw_pref_pack_title"
             android:summary="@string/aw_pref_pack_summary" />
+        <androidx.preference.ListPreference
+            android:defaultValue="128"
+            android:key="atlantworld_pack_quality"
+            android:title="@string/aw_pref_pack_quality_title"
+            android:entries="@array/aw_pack_quality_names"
+            android:entryValues="@array/aw_pack_quality_values"
+            app:useSimpleSummaryProvider="true" />
         <androidx.preference.SwitchPreferenceCompat
             android:defaultValue="true"
             android:key="atlantworld_auto_server"
