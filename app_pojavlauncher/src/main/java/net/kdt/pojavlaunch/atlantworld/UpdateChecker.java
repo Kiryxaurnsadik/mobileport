@@ -41,6 +41,16 @@ public final class UpdateChecker {
         return BuildConfig.AW_BUILD;
     }
 
+    /** "1.0.0 (49)", as shown to players. */
+    public static String currentVersion() {
+        return BuildConfig.VERSION_NAME;
+    }
+
+    private static String releaseVersion(String name, int build) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+\\.\\d+\\.\\d+)").matcher(name);
+        return (m.find() ? m.group(1) : "?") + " (" + build + ")";
+    }
+
     /** Quiet check once per app start: shows a dialog only when a newer build exists. */
     public static void checkOnStart(Activity activity) {
         if (sCheckedThisSession || currentBuild() <= 0) return; // local builds have no number
@@ -73,12 +83,13 @@ public final class UpdateChecker {
                 final String url = apkUrl;
                 final long size = apkSize;
                 String notes = release.optString("body").trim();
+                String latestVersion = releaseVersion(release.optString("name"), latest);
                 Tools.runOnUiThread(() -> {
                     if (activity.isFinishing()) return;
                     if (latest > currentBuild() && url != null) {
-                        offer(activity, latest, notes, url, size);
+                        offer(activity, latestVersion, notes, url, size);
                     } else if (manual) {
-                        Toast.makeText(activity, activity.getString(R.string.aw_update_latest, currentBuild()),
+                        Toast.makeText(activity, activity.getString(R.string.aw_update_latest, currentVersion()),
                                 Toast.LENGTH_LONG).show();
                     }
                 });
@@ -98,8 +109,8 @@ public final class UpdateChecker {
         }
     }
 
-    private static void offer(Activity activity, int latest, String notes, String url, long size) {
-        String message = activity.getString(R.string.aw_update_message, currentBuild(), latest,
+    private static void offer(Activity activity, String latest, String notes, String url, long size) {
+        String message = activity.getString(R.string.aw_update_message, currentVersion(), latest,
                 size / 1048576f);
         if (!notes.isEmpty()) message += "\n\n" + notes;
         new AlertDialog.Builder(activity)

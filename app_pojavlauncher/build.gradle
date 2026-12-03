@@ -106,8 +106,11 @@ android {
         // CI sets GITHUB_RUN_NUMBER; each build of main gets a higher code so updates can install.
         def awBuild = (System.getenv("GITHUB_RUN_NUMBER") ?: "0").toInteger()
         versionCode 10000000 + awBuild
-        versionName getVersionName()
+        // Public version of the port, kept in AW_VERSION at the repo root (CI uses it for release titles).
+        def awVersion = rootProject.file("AW_VERSION").text.trim()
+        versionName awBuild > 0 ? "${awVersion} (${awBuild})" : "${awVersion}-local"
         buildConfigField "int", "AW_BUILD", "${awBuild}"
+        buildConfigField "String", "AW_VERSION", "\"${awVersion}\""
         multiDexEnabled true //important
         resValue 'string', 'curseforge_api_key', getCFApiKey()
         externalNativeBuild {

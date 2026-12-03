@@ -60,8 +60,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           N=${{ github.run_number }}
-          cp out/AtlantWorld-Mobile-unofficial-debug.apk "out/AtlantWorld-Mobile-unofficial-v$N.apk"
+          V=$(cat AW_VERSION)
+          cp out/AtlantWorld-Mobile-unofficial-debug.apk "out/AtlantWorld-Mobile-unofficial-$V-$N.apk"
           printf "Неофициальный порт лаунчера AtlantWorld для Android.\nПоддержка: Discord kirillburnside.\n" > notes.txt
-          gh release create "build-$N" "out/AtlantWorld-Mobile-unofficial-v$N.apk" \
-            --title "AtlantWorld Mobile (неофициальный порт) v$N" \
+          gh release create "build-$N" "out/AtlantWorld-Mobile-unofficial-$V-$N.apk" \
+            --title "AtlantWorld Mobile $V (сборка $N, неофициальный порт)" \
             --notes-file notes.txt --latest

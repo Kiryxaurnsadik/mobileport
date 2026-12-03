@@ -41,13 +41,14 @@
     <string name="aw_addon_remove" translatable="false">Удалить</string>
     <string name="aw_addon_size" translatable="false">%.1f МБ</string>
     <string name="aw_install_first" translatable="false">Сначала нажмите «Играть», чтобы скачать сборку</string>
+    <string name="aw_version_line" translatable="false">Версия порта: %s</string>
     <string name="aw_update_check" translatable="false">Проверить обновления</string>
     <string name="aw_update_checking" translatable="false">Проверяю обновления…</string>
     <string name="aw_update_title" translatable="false">Обновление лаунчера</string>
-    <string name="aw_update_message" translatable="false">Доступна новая сборка.\nУ вас: v%1$d, новая: v%2$d (%3$.1f МБ).\n\nОбновление установится поверх текущего и сохранит ваши данные.</string>
+    <string name="aw_update_message" translatable="false">Доступна новая сборка.\nУ вас: %1$s, новая: %2$s (%3$.1f МБ).\n\nОбновление установится поверх текущего и сохранит ваши данные.</string>
     <string name="aw_update_download" translatable="false">Скачать и установить</string>
     <string name="aw_update_later" translatable="false">Позже</string>
-    <string name="aw_update_latest" translatable="false">У вас последняя версия (v%d)</string>
+    <string name="aw_update_latest" translatable="false">У вас последняя версия: %s</string>
     <string name="aw_appupdate_failed" translatable="false">Не удалось проверить обновления</string>
     <string name="aw_update_allow" translatable="false">Разрешите установку из этого приложения, затем нажмите «Скачать» ещё раз</string>
     <string name="aw_tamper_title" translatable="false">Неоригинальная сборка</string>
