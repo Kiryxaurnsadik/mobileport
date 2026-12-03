@@ -78,4 +78,13 @@
     <string name="aw_scheme_chosen" translatable="false">Управление: %1$s</string>
     <string name="aw_scheme_change" translatable="false">Сменить схему управления</string>
     <string name="aw_controls_edit" translatable="false">Двигать и настраивать кнопки</string>
+    <string name="aw_pref_server_title" translatable="false">Ближайший сервер</string>
+    <string name="aw_pref_server_summary" translatable="false">Перед запуском лаунчер проверяет пинг до основного и резервных адресов AtlantWorld и ставит самый быстрый первым в списке серверов.</string>
+    <string name="aw_device_title" translatable="false">Слабое устройство</string>
+    <string name="aw_device_intro" translatable="false">Minecraft 1.21.11 со сборкой AtlantWorld может работать нестабильно на этом телефоне:</string>
+    <string name="aw_device_32bit" translatable="false">32-битный процессор, Java 21 на нём работает медленно и с малым запасом памяти</string>
+    <string name="aw_device_ram" translatable="false">мало оперативной памяти (%1$d МБ, желательно от 3 ГБ)</string>
+    <string name="aw_device_android" translatable="false">старый Android %1$s, графика может не запуститься (лучше Android 8 и новее)</string>
+    <string name="aw_device_tips" translatable="false">Оставьте включённым «Облегчённый режим» в настройках и закройте другие приложения перед игрой.</string>
+    <string name="aw_device_continue" translatable="false">Всё равно играть</string>
 </resources>

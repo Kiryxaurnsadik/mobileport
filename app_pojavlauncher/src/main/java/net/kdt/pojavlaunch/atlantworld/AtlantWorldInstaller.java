@@ -429,6 +429,53 @@ public final class AtlantWorldInstaller {
         }
     }
 
+    public static final String PREF_AUTO_SERVER = "atlantworld_auto_server";
+
+    /**
+     * Server list for the game: the addresses the PC launcher gets from the API plus
+     * mc.atlantworld.com, with the one that answers fastest from this phone first.
+     */
+    private static List<String[]> pickServers() {
+        List<String[]> servers = new ArrayList<>();
+        List<String[]> api = AtlantWorldApi.fetchServers();
+        for (String[] s : SERVERS) servers.add(s.clone());
+        if (api != null) {
+            for (String[] s : api) {
+                boolean known = false;
+                for (String[] have : servers) if (have[1].equalsIgnoreCase(s[1])) known = true;
+                if (!known) servers.add(s);
+            }
+        }
+        if (!LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_AUTO_SERVER, true)) return servers;
+        final long[] ping = new long[servers.size()];
+        Thread[] threads = new Thread[servers.size()];
+        for (int i = 0; i < servers.size(); i++) {
+            final int n = i;
+            threads[i] = new Thread(() -> ping[n] = AtlantWorldApi.measureLatency(servers.get(n)[1]));
+            threads[i].start();
+        }
+        for (Thread t : threads) {
+            try { t.join(6000); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+        }
+        Integer[] order = new Integer[servers.size()];
+        for (int i = 0; i < order.length; i++) order[i] = i;
+        // Reachable first, then by ping; the original order breaks ties.
+        java.util.Arrays.sort(order, (a, b) -> {
+            long pa = ping[a] < 0 ? Long.MAX_VALUE : ping[a], pb = ping[b] < 0 ? Long.MAX_VALUE : ping[b];
+            return pa != pb ? Long.compare(pa, pb) : Integer.compare(a, b);
+        });
+        List<String[]> sorted = new ArrayList<>();
+        for (int i = 0; i < order.length; i++) {
+            String[] s = servers.get(order[i]);
+            long p = ping[order[i]];
+            String name = i == 0 && p >= 0 ? "AtlantWorld ★ лучший пинг (" + p + " мс)"
+                    : s[0] + (p >= 0 ? " (" + p + " мс)" : "");
+            sorted.add(new String[]{name, s[1]});
+        }
+        Log.i(TAG, "Servers by ping: " + java.util.Arrays.toString(ping));
+        return sorted;
+    }
+
     /** Writes an uncompressed NBT servers.dat with the AtlantWorld addresses and logo. */
     private static void writeServers(Context context, File target) {
         String icon = null;
@@ -447,8 +494,9 @@ public final class AtlantWorldInstaller {
             out.writeByte(9);
             out.writeUTF("servers");
             out.writeByte(10);
-            out.writeInt(SERVERS.length);
-            for (String[] server : SERVERS) {
+            List<String[]> servers = pickServers();
+            out.writeInt(servers.size());
+            for (String[] server : servers) {
                 out.writeByte(8); out.writeUTF("name"); out.writeUTF(server[0]);
                 out.writeByte(8); out.writeUTF("ip"); out.writeUTF(server[1]);
                 if (icon != null) { out.writeByte(8); out.writeUTF("icon"); out.writeUTF(icon); }

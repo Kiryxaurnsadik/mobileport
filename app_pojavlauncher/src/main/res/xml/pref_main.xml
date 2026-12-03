@@ -27,6 +27,11 @@
             app:useSimpleSummaryProvider="true" />
         <androidx.preference.SwitchPreferenceCompat
             android:defaultValue="true"
+            android:key="atlantworld_auto_server"
+            android:title="@string/aw_pref_server_title"
+            android:summary="@string/aw_pref_server_summary" />
+        <androidx.preference.SwitchPreferenceCompat
+            android:defaultValue="true"
             android:key="atlantworld_lite_mode"
             android:title="@string/aw_pref_lite_title"
             android:summary="@string/aw_pref_lite_summary" />

@@ -63,6 +63,27 @@ public class MainMenuFragment extends Fragment {
     private android.widget.EditText mNickEdit;
     private Button mAccountButton;
     private final Runnable mAccountRefresher = this::refreshAccountButton;
+    /** News and online refresh like the PC launcher: on return to the screen and every 5 minutes. */
+    private static final long FEED_REFRESH_MS = 5 * 60 * 1000L;
+    private long mLastFeedLoad;
+    private final Runnable mFeedRefresher = new Runnable() {
+        @Override
+        public void run() {
+            refreshFeed(true);
+        }
+    };
+
+    private void refreshFeed(boolean force) {
+        if (mOnlineCount == null || !isAdded()) return;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (force || mLastFeedLoad == 0 || now - mLastFeedLoad > 60_000L) {
+            mLastFeedLoad = now;
+            loadNews();
+            loadOnline();
+        }
+        mOnlineCount.removeCallbacks(mFeedRefresher);
+        mOnlineCount.postDelayed(mFeedRefresher, FEED_REFRESH_MS);
+    }
     private final NewsAdapter mNewsAdapter = new NewsAdapter();
 
     public MainMenuFragment(){
@@ -122,8 +143,6 @@ public class MainMenuFragment extends Fragment {
         RecyclerView news = view.findViewById(R.id.aw_news_list);
         news.setLayoutManager(new LinearLayoutManager(requireContext()));
         news.setAdapter(mNewsAdapter);
-        loadNews();
-        loadOnline();
         showUnofficialNoticeOnce();
     }
 
@@ -131,6 +150,7 @@ public class MainMenuFragment extends Fragment {
     public void onPause() {
         super.onPause();
         if (mAccountButton != null) mAccountButton.removeCallbacks(mAccountRefresher);
+        if (mOnlineCount != null) mOnlineCount.removeCallbacks(mFeedRefresher);
     }
 
     @Nullable
@@ -182,6 +202,33 @@ public class MainMenuFragment extends Fragment {
             }
         }
         builder.show();
+    }
+
+    /**
+     * Warns once on phones where 1.21.11 with mods is likely to struggle: 32-bit only,
+     * under 3 GB of RAM, or Android older than 8. The game can still be started.
+     * @return true when the dialog is shown, Play continues from its button
+     */
+    private boolean showDeviceWarningOnce() {
+        if (LauncherPreferences.DEFAULT_PREF.getBoolean("atlantworld_device_warned", false)) return false;
+        List<String> problems = new ArrayList<>();
+        if (android.os.Build.SUPPORTED_64_BIT_ABIS.length == 0) problems.add(getString(R.string.aw_device_32bit));
+        int ram = Tools.getTotalDeviceMemory(requireContext());
+        if (ram < 3000) problems.add(getString(R.string.aw_device_ram, ram));
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O)
+            problems.add(getString(R.string.aw_device_android, android.os.Build.VERSION.RELEASE));
+        LauncherPreferences.DEFAULT_PREF.edit().putBoolean("atlantworld_device_warned", true).apply();
+        if (problems.isEmpty()) return false;
+        StringBuilder text = new StringBuilder(getString(R.string.aw_device_intro));
+        for (String p : problems) text.append("\n• ").append(p);
+        text.append("\n\n").append(getString(R.string.aw_device_tips));
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.aw_device_title)
+                .setMessage(text)
+                .setPositiveButton(R.string.aw_device_continue, (d, w) -> onPlay())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+        return true;
     }
 
     /** First-launch choice between the Bedrock-like control schemes, each with a preview. */
@@ -259,6 +306,7 @@ public class MainMenuFragment extends Fragment {
             Toast.makeText(requireContext(), R.string.tasks_ongoing, Toast.LENGTH_LONG).show();
             return;
         }
+        if (showDeviceWarningOnce()) return;
         if (AtlantWorldInstaller.getControlScheme() == null) {
             showSchemePicker(this::onPlay);
             return;
@@ -352,6 +400,7 @@ public class MainMenuFragment extends Fragment {
             Tools.runOnUiThread(() -> {
                 if (!isAdded()) return;
                 if (result == null || result.isEmpty()) {
+                    if (mNewsAdapter.getItemCount() > 0) return; // keep the news we already show
                     mNewsStatus.setVisibility(View.VISIBLE);
                     mNewsStatus.setText(R.string.aw_news_error);
                     return;
@@ -387,6 +436,7 @@ public class MainMenuFragment extends Fragment {
         super.onResume();
         mVersionSpinner.reloadProfiles();
         refreshAccountButton();
+        refreshFeed(false);
     }
 
     private static class NewsAdapter extends RecyclerView.Adapter<NewsAdapter.Holder> {
