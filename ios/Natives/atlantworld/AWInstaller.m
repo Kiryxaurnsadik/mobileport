@@ -98,6 +98,14 @@ static NSString *const PrefControlsVersion = @"atlantworld.controls_version";
     ];
 }
 
++ (BOOL)liteMode {
+    return ![self.prefs objectForKey:PrefLiteMode] || [self.prefs boolForKey:PrefLiteMode];
+}
+
++ (void)setLiteMode:(BOOL)liteMode {
+    [self.prefs setBool:liteMode forKey:PrefLiteMode];
+}
+
 + (BOOL)qualityChosen {
     return [self.prefs boolForKey:PrefQualityChosen];
 }
@@ -416,7 +424,7 @@ static NSString *const PrefControlsVersion = @"atlantworld.controls_version";
     [self installOptimizer:instance];
     [self enableResourcePacks:state[@"resource_packs"] options:[instance stringByAppendingPathComponent:@"options.txt"]];
     [self writeServers:[instance stringByAppendingPathComponent:@"servers.dat"]];
-    if (![self.prefs objectForKey:PrefLiteMode] || [self.prefs boolForKey:PrefLiteMode]) {
+    if (self.liteMode) {
         [self applyLiteOptions:[instance stringByAppendingPathComponent:@"options.txt"]];
     }
     saveJSONToFile(state, statePath);

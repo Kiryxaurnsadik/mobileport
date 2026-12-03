@@ -3,6 +3,7 @@
 #import <sys/sysctl.h>
 #import <UIKit/UIKit.h>
 
+#import "atlantworld/AWLoadingOverlay.h"
 #import "AppDelegate.h"
 #import "customcontrols/CustomControlsUtils.h"
 #import "HostManagerBridge.h"
@@ -180,6 +181,7 @@ void init_redirectStdio() {
                     filteredSessionID = true;
                 }
             }
+            [AWLoadingOverlay feedLog:buf];
             if (canAppendToLog) {
                 [PLLogOutputView appendToLog:@(buf)];
             }

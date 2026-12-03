@@ -21,6 +21,9 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: iPhone / iPad IPA
@@ -99,3 +102,18 @@ jobs:
           name: AtlantWorld-Mobile-iOS-trollstore-tipa
           path: ios/artifacts/AtlantWorld-Mobile-unofficial-*-ios-trollstore.tipa
           compression-level: 0
+
+      - name: Publish GitHub release (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=${{ github.run_number }}
+          V=$(cat AW_VERSION 2>/dev/null || echo 1.0.0)
+          # Not marked latest: the Android updater reads releases/latest.
+          gh release create "ios-build-$N" \
+            ios/artifacts/AtlantWorld-Mobile-unofficial-*-ios.ipa \
+            ios/artifacts/AtlantWorld-Mobile-unofficial-*-ios-trollstore.tipa \
+            --target "${{ github.sha }}" --latest=false \
+            --title "AtlantWorld Mobile iOS $V (сборка $N, неофициальный порт)" \
+            --notes "Неофициальный порт для iPhone и iPad (iOS 14+). .ipa — AltStore/SideStore, .tipa — TrollStore. Нужен JIT. Поддержка: Discord kirillburnside."

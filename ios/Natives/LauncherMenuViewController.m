@@ -1,3 +1,6 @@
+#import "atlantworld/AWAddonsViewController.h"
+#import "atlantworld/AWInstaller.h"
+#import "atlantworld/AWUpdateChecker.h"
 #import "authenticator/BaseAuthenticator.h"
 #import "AccountListViewController.h"
 #import "AFNetworking.h"
@@ -61,6 +64,7 @@
     
     self.options = @[
         [LauncherMenuCustomItem vcClass:LauncherNewsViewController.class],
+        [LauncherMenuCustomItem vcClass:AWAddonsViewController.class],
         [LauncherMenuCustomItem vcClass:LauncherProfilesViewController.class],
         [LauncherMenuCustomItem vcClass:LauncherPreferencesViewController.class],
     ].mutableCopy;
@@ -71,6 +75,19 @@
             [contentNavigationController performSelector:@selector(enterCustomControls)];
         }]];
     }
+    __weak LauncherMenuViewController *weakSelf = self;
+    [self.options addObject:
+     (id)[LauncherMenuCustomItem
+          title:@"Настройки AtlantWorld"
+          imageName:@"slider.horizontal.3" action:^{
+        [weakSelf showAtlantWorldSettings];
+    }]];
+    [self.options addObject:
+     (id)[LauncherMenuCustomItem
+          title:@"Проверить обновления"
+          imageName:@"arrow.down.circle" action:^{
+        [AWUpdateChecker checkFrom:weakSelf quiet:NO];
+    }]];
     [self.options addObject:
      (id)[LauncherMenuCustomItem
           title:localize(@"launcher.menu.execute_jar", nil)
@@ -241,6 +258,25 @@
         selected.vcArray[0].navigationItem.leftBarButtonItem = self.splitViewController.displayModeButtonItem;
         selected.vcArray[0].navigationItem.leftItemsSupplementBackButton = true;
     }
+}
+
+- (void)showAtlantWorldSettings {
+    NSString *current = AWInstaller.quality;
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"Настройки AtlantWorld"
+        message:@"Качество текстур применяется при следующем запуске игры." preferredStyle:UIAlertControllerStyleAlert];
+    for (NSArray<NSString *> *option in AWInstaller.qualityOptions) {
+        NSString *title = [option[0] isEqualToString:current] ? [@"✓ " stringByAppendingString:option[1]] : option[1];
+        [sheet addAction:[UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+            [AWInstaller setQuality:option[0]];
+        }]];
+    }
+    BOOL lite = AWInstaller.liteMode;
+    [sheet addAction:[UIAlertAction actionWithTitle:(lite ? @"Лёгкая графика: включена (выключить)" : @"Лёгкая графика: выключена (включить)")
+        style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+        AWInstaller.liteMode = !lite;
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:localize(@"Cancel", nil) style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:sheet animated:YES completion:nil];
 }
 
 - (void)selectAccount:(UIButton *)sender {
