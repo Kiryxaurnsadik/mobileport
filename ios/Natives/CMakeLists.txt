@@ -102,6 +102,8 @@ add_executable(AngelAuraAmethyst
   external/fishhook/fishhook.c
   UIKit+hook.m
 
+  atlantworld/AWInstaller.m
+
   authenticator/BaseAuthenticator.m
   authenticator/LocalAuthenticator.m
   authenticator/MicrosoftAuthenticator.m

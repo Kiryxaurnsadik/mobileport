@@ -2,6 +2,7 @@
 #import <GameController/GameController.h>
 #import <objc/runtime.h>
 
+#import "atlantworld/AWInstaller.h"
 #import "authenticator/BaseAuthenticator.h"
 #import "customcontrols/ControlButton.h"
 #import "customcontrols/ControlDrawer.h"
@@ -827,6 +828,14 @@ static GameSurfaceView* pojavWindow;
 
 - (void)executebtn:(ControlButton *)sender withAction:(int)action {
     int held = action == ACTION_DOWN;
+    // AtlantWorld: buttons such as "/sit" type a chat command on release.
+    NSString *command = sender.properties[@"command"];
+    if ([command isKindOfClass:NSString.class] && command.length > 0) {
+        if (action == ACTION_UP) {
+            [AWInstaller sendChatCommand:command];
+        }
+        return;
+    }
     for (int i = 0; i < 4; i++) {
         int keycode = ((NSNumber *)sender.properties[@"keycodes"][i]).intValue;
         if (keycode < 0) {

@@ -1,4 +1,5 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#import "atlantworld/AWInstaller.h"
 #import "authenticator/BaseAuthenticator.h"
 #import "AFNetworking.h"
 #import "ALTServerConnection.h"
@@ -72,6 +73,7 @@ static void *ProgressObserverContext = &ProgressObserverContext;
     self.versionPickerView.delegate = self;
     self.versionPickerView.dataSource = self;
 
+    [AWInstaller ensureProfile];
     [self reloadProfileList];
 
     self.versionTextField.inputView = self.versionPickerView;
@@ -292,9 +294,55 @@ static void *ProgressObserverContext = &ProgressObserverContext;
         return;
     }
 
+    NSString *profileName = self.versionTextField.text;
+    if ([AWInstaller isAtlantWorldProfile:profileName]) {
+        if (!AWInstaller.qualityChosen) {
+            [self askAtlantWorldQuality:sender];
+            return;
+        }
+        [self setInteractionEnabled:NO forDownloading:NO];
+        self.progressViewMain.hidden = NO;
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            NSError *error;
+            NSString *versionId = [AWInstaller installOrUpdateWithProgress:^(double fraction, NSString *status) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    self.progressViewMain.progress = fraction;
+                    self.progressText.text = status;
+                });
+            } error:&error];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (!versionId) {
+                    [self setInteractionEnabled:YES forDownloading:NO];
+                    showDialog(@"AtlantWorld", [NSString stringWithFormat:@"Не удалось обновить файлы сервера: %@\n\nПроверьте интернет и попробуйте ещё раз.", error.localizedDescription]);
+                    return;
+                }
+                [PLProfiles updateCurrent];
+                [self startDownloadForVersion:versionId];
+            });
+        });
+        return;
+    }
+
+    [self startDownloadForVersion:PLProfiles.current.profiles[profileName][@"lastVersionId"]];
+}
+
+- (void)askAtlantWorldQuality:(id)sender {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Качество текстур AtlantWorld"
+        message:@"Текстуры сервера очень тяжёлые. Чем ниже качество, тем меньше памяти нужно и тем реже вылеты. Изменить можно позже в настройках."
+        preferredStyle:UIAlertControllerStyleAlert];
+    for (NSArray<NSString *> *option in AWInstaller.qualityOptions) {
+        [alert addAction:[UIAlertAction actionWithTitle:option[1] style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            [AWInstaller setQuality:option[0]];
+            [self launchMinecraft:sender];
+        }]];
+    }
+    [alert addAction:[UIAlertAction actionWithTitle:localize(@"Cancel", nil) style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)startDownloadForVersion:(NSString *)versionId {
     [self setInteractionEnabled:NO forDownloading:YES];
 
-    NSString *versionId = PLProfiles.current.profiles[self.versionTextField.text][@"lastVersionId"];
     NSDictionary *object = [remoteVersionList filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"(id == %@)", versionId]].firstObject;
     if (!object) {
         object = @{
