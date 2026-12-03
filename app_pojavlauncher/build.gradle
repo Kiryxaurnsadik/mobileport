@@ -124,7 +124,10 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix '.debug'
-            minifyEnabled false
+            // Obfuscation is ON for the shipping build (tested working on device).
+            // Resource shrinking stays OFF: some resources are resolved by name via
+            // getIdentifier() (SDL HID), which the shrinker cannot see.
+            minifyEnabled true
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.customDebug
