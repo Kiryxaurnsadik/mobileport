@@ -18,7 +18,7 @@ static NSString *const AWOptimizerJar = @"aw-mobile-optimizer.jar";
 static const int AWModsLayout = 2;
 static const int AWRPLayout = 2;
 /// Bump when the bundled control layouts change, so they are copied again.
-static const int AWControlsVersion = 1;
+static const int AWControlsVersion = 2;
 
 static NSString *const PrefQuality = @"atlantworld.pack_quality";
 static NSString *const PrefQualityChosen = @"atlantworld.quality_chosen";

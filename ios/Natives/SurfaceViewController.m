@@ -955,6 +955,7 @@ static GameSurfaceView* pojavWindow;
     }
 
     sender.isToggleOn = !sender.isToggleOn;
+    sender.selected = sender.isToggleOn; // pressed pixel tile while held
     if (sender.isToggleOn) {
         sender.backgroundColor = [self.view.tintColor colorWithAlphaComponent:CGColorGetAlpha(sender.savedBackgroundColor.CGColor)];
         [self executebtn:sender withAction:ACTION_DOWN];

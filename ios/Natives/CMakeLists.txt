@@ -103,6 +103,7 @@ add_executable(AngelAuraAmethyst
   UIKit+hook.m
 
   atlantworld/AWInstaller.m
+  atlantworld/AWPixelButton.m
 
   authenticator/BaseAuthenticator.m
   authenticator/LocalAuthenticator.m
