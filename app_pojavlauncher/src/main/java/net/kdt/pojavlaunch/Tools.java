@@ -118,18 +118,20 @@ public final class Tools {
 
     public static final Gson GLOBAL_GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    public static final String URL_HOME = "https://wiki.angelauramc.dev";
+    public static final String URL_HOME = "https://wiki.atlantworld.com";
     public static String NATIVE_LIB_DIR;
     public static String DIR_DATA; //Initialized later to get context
     public static File DIR_CACHE;
     public static String MULTIRT_HOME;
     public static String LOCAL_RENDERER = null;
     public static int DEVICE_ARCHITECTURE;
-    public static final String LAUNCHERPROFILES_RTPREFIX = "amethyst://";
+    public static final String LAUNCHERPROFILES_RTPREFIX = "atlantworld://";
+    /** Old runtime-profile prefix kept so profiles from earlier installs keep working. */
+    public static final String LAUNCHERPROFILES_RTPREFIX_LEGACY = "amethyst://";
 
     // New since 3.3.1
     public static String DIR_ACCOUNT_NEW;
-    public static String DIR_GAME_HOME = Environment.getExternalStorageDirectory().getAbsolutePath() + "/games/Amethyst";
+    public static String DIR_GAME_HOME = Environment.getExternalStorageDirectory().getAbsolutePath() + "/games/AtlantWorld";
     public static String DIR_GAME_NEW;
     public static String GAME_PROFILES_FILE;
 
@@ -159,7 +161,14 @@ public final class Tools {
         if(SDK_INT >= 29) {
             return ctx.getExternalFilesDir(null);
         }else{
-            return new File(Environment.getExternalStorageDirectory(),"games/Amethyst");
+            File root = new File(Environment.getExternalStorageDirectory(), "games/AtlantWorld");
+            // Migrate data saved under the old folder name by earlier builds.
+            File legacy = new File(Environment.getExternalStorageDirectory(), "games/Amethyst");
+            if (!root.exists() && legacy.isDirectory()) {
+                //noinspection ResultOfMethodCallIgnored
+                legacy.renameTo(root);
+            }
+            return root;
         }
     }
 
@@ -638,14 +647,14 @@ public final class Tools {
             Log.i(TAG, "Legacy4J detected!");
             oldL4JMitigationLogListener = loggedLine -> {
                 if (loggedLine.contains("literal{SDL3 (isXander's libsdl4j)} isn't supported in this system. GLFW will be used instead.")) {
-                    Logger.appendToLog("Amethyst-Android: Broken version of Legacy4J (below 1.8.51.8.5.2537.1) detected! Force enabling SDL");
+                    Logger.appendToLog("AtlantWorld Mobile: Broken version of Legacy4J (below 1.8.51.8.5.2537.1) detected! Force enabling SDL");
                     Tools.SDL.initializeControllerSubsystems();
                     Tools.runOnUiThread(() -> {
                         Tools.dialog(activity, activity.getString(R.string.global_warning), activity.getString(R.string.oldL4JFound));
                     });
                     Logger.removeLogListener(oldL4JMitigationLogListener);
                 } else if (loggedLine.contains("Added SDL Controller Mappings")) {
-                    Logger.appendToLog("Amethyst-Android: Fixed version of Legacy4J (1.8.5.2537.1 or higher) detected! Have fun!");
+                    Logger.appendToLog("AtlantWorld Mobile: Fixed version of Legacy4J (1.8.5.2537.1 or higher) detected! Have fun!");
                     Logger.removeLogListener(oldL4JMitigationLogListener);
                 }
             };
@@ -657,6 +666,8 @@ public final class Tools {
         if(minecraftProfile.gameDir != null){
             if(minecraftProfile.gameDir.startsWith(Tools.LAUNCHERPROFILES_RTPREFIX))
                 return new File(minecraftProfile.gameDir.replace(Tools.LAUNCHERPROFILES_RTPREFIX,Tools.DIR_GAME_HOME+"/"));
+            if(minecraftProfile.gameDir.startsWith(Tools.LAUNCHERPROFILES_RTPREFIX_LEGACY))
+                return new File(minecraftProfile.gameDir.replace(Tools.LAUNCHERPROFILES_RTPREFIX_LEGACY,Tools.DIR_GAME_HOME+"/"));
             else
                 return new File(Tools.DIR_GAME_HOME,minecraftProfile.gameDir);
         }
@@ -1616,6 +1627,8 @@ public final class Tools {
 
     public static String getRuntimeName(String prefixedName) {
         if(prefixedName == null) return prefixedName;
+        if(prefixedName.startsWith(Tools.LAUNCHERPROFILES_RTPREFIX_LEGACY))
+            return prefixedName.substring(Tools.LAUNCHERPROFILES_RTPREFIX_LEGACY.length());
         if(!prefixedName.startsWith(Tools.LAUNCHERPROFILES_RTPREFIX)) return null;
         return prefixedName.substring(Tools.LAUNCHERPROFILES_RTPREFIX.length());
     }

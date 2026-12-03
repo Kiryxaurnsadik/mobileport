@@ -136,8 +136,11 @@ android {
         }
         proguard {
             initWith debug
+            // Obfuscated/shrunk build for testing (same .debug id and key as debug).
+            // Resource shrinking stays OFF: some resources are resolved by name via
+            // getIdentifier() (SDL HID), which the shrinker cannot see.
             minifyEnabled true
-            shrinkResources true
+            shrinkResources false
         }
         proguardNoDebug {
             initWith proguard
