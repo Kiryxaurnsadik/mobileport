@@ -354,6 +354,7 @@ public class LauncherActivity extends BaseActivity {
 
     private ActivityResultLauncher<String> mRequestNotificationPermissionLauncher;
     private ActivityResultLauncher<String> mRequestMicrophonePermissionLauncher;
+    private ActivityResultLauncher<String[]> mRequestAllPermissionsLauncher;
     private WeakReference<Runnable> mRequestNotificationPermissionRunnable;
     private WeakReference<Runnable> mRequestMicrophonePermissionRunnable;
 
@@ -417,9 +418,12 @@ public class LauncherActivity extends BaseActivity {
                     }
                 }
         );
+        mRequestAllPermissionsLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestMultiplePermissions(),
+                result -> askInstallPermissionIfNeeded());
         getWindow().setBackgroundDrawable(null);
         bindViews();
-        checkNotificationPermission();
+        requestAllPermissionsOnce();
         mNotificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         ProgressKeeper.addTaskCountListener(mDoubleLaunchPreventionListener);
         ProgressKeeper.addTaskCountListener((mProgressServiceKeeper = new ProgressServiceKeeper(this)));
@@ -517,6 +521,68 @@ public class LauncherActivity extends BaseActivity {
             return fragment;
         }
         return null;
+    }
+
+    private static final String PREF_PERMS_ASKED = "atlantworld_perms_asked";
+
+    /**
+     * AtlantWorld: asks for everything the app needs up front, once, on the first start:
+     * microphone (Simple Voice Chat), notifications (download progress), storage on old Android,
+     * then "install unknown apps" for in-app updates. Denied ones can be granted later in settings.
+     */
+    private void requestAllPermissionsOnce() {
+        if (LauncherPreferences.DEFAULT_PREF.getBoolean(PREF_PERMS_ASKED, false)) {
+            checkNotificationPermission();
+            return;
+        }
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        if (!checkForMicrophonePermission()) missing.add(Manifest.permission.RECORD_AUDIO);
+        if (!checkForNotificationPermission()) missing.add(Manifest.permission.POST_NOTIFICATIONS);
+        if (Build.VERSION.SDK_INT < 29) {
+            for (String p : new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_EXTERNAL_STORAGE}) {
+                if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) missing.add(p);
+            }
+        }
+        boolean needsInstall = !canInstallUpdates();
+        if (missing.isEmpty() && !needsInstall) {
+            LauncherPreferences.DEFAULT_PREF.edit().putBoolean(PREF_PERMS_ASKED, true).apply();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.aw_perms_title)
+                .setMessage(R.string.aw_perms_text)
+                .setCancelable(false)
+                .setPositiveButton(R.string.aw_perms_continue, (d, w) -> {
+                    LauncherPreferences.DEFAULT_PREF.edit()
+                            .putBoolean(PREF_PERMS_ASKED, true)
+                            .putBoolean("atlantworld_mic_asked", true)
+                            .apply();
+                    if (missing.isEmpty()) askInstallPermissionIfNeeded();
+                    else mRequestAllPermissionsLauncher.launch(missing.toArray(new String[0]));
+                })
+                .show();
+    }
+
+    private boolean canInstallUpdates() {
+        return Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls();
+    }
+
+    /** "Install unknown apps" is a settings switch, not a runtime permission: open that screen for this app. */
+    private void askInstallPermissionIfNeeded() {
+        if (canInstallUpdates() || isFinishing()) return;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.aw_perms_install_title)
+                .setMessage(R.string.aw_perms_install_text)
+                .setPositiveButton(R.string.aw_perms_open_settings, (d, w) -> {
+                    try {
+                        startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                android.net.Uri.parse("package:" + getPackageName())));
+                    } catch (RuntimeException e) {
+                        Toast.makeText(this, R.string.aw_perms_install_text, Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton(R.string.aw_update_later, null)
+                .show();
     }
 
     private void checkNotificationPermission() {

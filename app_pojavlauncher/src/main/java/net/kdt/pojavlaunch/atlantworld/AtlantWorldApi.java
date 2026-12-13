@@ -155,11 +155,43 @@ public final class AtlantWorldApi {
         return best;
     }
 
+    private static final java.util.concurrent.ExecutorService PING_POOL =
+            java.util.concurrent.Executors.newCachedThreadPool();
+
+    /**
+     * Online count from whichever source answers first: a status ping to every project address
+     * at once, and the public HTTPS status API (works on networks that slow down or block port 25565).
+     * Runs on its own threads so it never waits behind downloads in the shared executor.
+     * @return online player count, or -1 when nothing answered within about 12 seconds
+     */
+    public static int fetchOnline(java.util.Collection<String> hosts) {
+        List<java.util.concurrent.Callable<Integer>> tasks = new ArrayList<>();
+        for (String host : hosts) {
+            tasks.add(() -> {
+                int online = pingOnline(host, 25565);
+                if (online < 0) throw new IOException("no answer from " + host);
+                return online;
+            });
+        }
+        String first = hosts.isEmpty() ? DEFAULT_SERVER : hosts.iterator().next();
+        tasks.add(() -> {
+            JSONObject status = new JSONObject(DownloadUtils.downloadString(
+                    "https://api.mcstatus.io/v2/status/java/" + first));
+            if (!status.optBoolean("online")) throw new IOException("offline per mcstatus.io");
+            return status.getJSONObject("players").getInt("online");
+        });
+        try {
+            return PING_POOL.invokeAny(tasks, 12, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
     /** @return online player count, or -1 when the server did not answer */
     public static int pingOnline(String host, int port) {
         try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), 5000);
-            socket.setSoTimeout(5000);
+            socket.connect(new InetSocketAddress(host, port), 4000);
+            socket.setSoTimeout(4000);
             DataOutputStream out = new DataOutputStream(socket.getOutputStream());
             DataInputStream in = new DataInputStream(socket.getInputStream());
 

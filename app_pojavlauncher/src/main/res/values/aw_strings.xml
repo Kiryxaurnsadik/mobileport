@@ -148,4 +148,11 @@
     <string name="aw_tag_update" translatable="false">Обновление</string>
     <string name="aw_tag_announce" translatable="false">Анонс</string>
     <string name="aw_tag_new" translatable="false">NEW</string>
+    <string name="aw_perms_title" translatable="false">Разрешения для игры</string>
+    <string name="aw_perms_text" translatable="false">Чтобы всё работало сразу, лаунчеру нужны разрешения:\n\n• Микрофон для голосового чата (Simple Voice Chat)\n• Уведомления, чтобы показывать загрузку сборки\n• Установка приложений, чтобы ставить обновления лаунчера\n\nСейчас Android спросит про каждое. Изменить можно потом в настройках телефона.</string>
+    <string name="aw_perms_continue" translatable="false">Продолжить</string>
+    <string name="aw_perms_install_title" translatable="false">Обновления лаунчера</string>
+    <string name="aw_perms_install_text" translatable="false">Чтобы лаунчер мог сам устанавливать свои обновления, включите «Разрешить установку из этого источника» на следующем экране и вернитесь назад.</string>
+    <string name="aw_perms_open_settings" translatable="false">Открыть настройки</string>
+    <string name="aw_online_checking" translatable="false">проверяю…</string>
 </resources>
