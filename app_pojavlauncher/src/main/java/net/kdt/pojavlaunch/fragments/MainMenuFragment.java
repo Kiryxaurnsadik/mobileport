@@ -207,7 +207,10 @@ public class MainMenuFragment extends Fragment {
     public void onPause() {
         super.onPause();
         if (mAccountButton != null) mAccountButton.removeCallbacks(mAccountRefresher);
-        if (mOnlineCount != null) mOnlineCount.removeCallbacks(mFeedRefresher);
+        if (mOnlineCount != null) {
+            mOnlineCount.removeCallbacks(mFeedRefresher);
+            mOnlineCount.removeCallbacks(mOnlineRetry);
+        }
     }
 
     @Nullable
@@ -500,27 +503,29 @@ public class MainMenuFragment extends Fragment {
     }
 
     private void loadOnline() {
+        if (mOnlineCount.getText().toString().equals("…")) mOnlineCount.setText(R.string.aw_online_checking);
         PojavApplication.sExecutorService.execute(() -> {
-            // Every project address in turn (API list, then mc.atlantworld.com), two tries each.
             java.util.LinkedHashSet<String> hosts = new java.util.LinkedHashSet<>();
             java.util.List<String[]> api = AtlantWorldApi.fetchServers();
             if (api != null) for (String[] s : api) hosts.add(s[1]);
-            hosts.add(AtlantWorldApi.fetchServerAddress());
+            hosts.add(AtlantWorldApi.DEFAULT_SERVER);
             hosts.add("mc.atlantworld.com");
-            int online = -1;
-            for (int attempt = 0; attempt < 2 && online < 0; attempt++) {
-                for (String host : hosts) {
-                    online = AtlantWorldApi.pingOnline(host, 25565);
-                    if (online >= 0) break;
-                }
-            }
-            final int count = online;
+            hosts.add("play.atlantworld.com");
+            final int count = AtlantWorldApi.fetchOnline(hosts);
             Tools.runOnUiThread(() -> {
-                if (!isAdded()) return;
+                if (!isAdded() || mOnlineCount == null) return;
                 mOnlineCount.setText(count >= 0 ? getString(R.string.aw_online_short, count) : getString(R.string.aw_online_unknown));
+                if (count < 0) { // try again soon instead of waiting for the 5 minute refresh
+                    mOnlineCount.removeCallbacks(mOnlineRetry);
+                    mOnlineCount.postDelayed(mOnlineRetry, 30_000L);
+                }
             });
         });
     }
+
+    private final Runnable mOnlineRetry = () -> {
+        if (isAdded() && mOnlineCount != null) loadOnline();
+    };
 
     private File getCurrentProfileDirectory() {
         String currentProfile = LauncherPreferences.DEFAULT_PREF.getString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, null);
