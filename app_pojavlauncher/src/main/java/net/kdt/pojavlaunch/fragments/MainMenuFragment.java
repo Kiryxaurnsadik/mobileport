@@ -82,7 +82,9 @@ public class MainMenuFragment extends Fragment {
             loadOnline();
         }
         mOnlineCount.removeCallbacks(mFeedRefresher);
-        mOnlineCount.postDelayed(mFeedRefresher, FEED_REFRESH_MS);
+        // Data saver: the feed refreshes three times less often.
+        mOnlineCount.postDelayed(mFeedRefresher, net.kdt.pojavlaunch.atlantworld.AwImages.isDataSaver(requireContext())
+                ? FEED_REFRESH_MS * 3 : FEED_REFRESH_MS);
     }
     private final NewsAdapter mNewsAdapter = new NewsAdapter(this::showNewsItem);
     private View mHomePage, mRailHome, mRailNews;
@@ -117,15 +119,10 @@ public class MainMenuFragment extends Fragment {
         return R.drawable.aw_load_13;
     }
 
-    /** Full post, like the reader page of the PC launcher. */
+    /** Full post in a launcher-styled window, like the reader page of the PC launcher. */
     private void showNewsItem(AtlantWorldApi.NewsItem item) {
         if (!isAdded()) return;
-        new AlertDialog.Builder(requireContext())
-                .setTitle(item.title)
-                .setMessage(item.text)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNeutralButton(R.string.aw_news_all, (d, w) -> Tools.openURL(requireActivity(), URL_DISCORD))
-                .show();
+        net.kdt.pojavlaunch.atlantworld.NewsWindow.show(requireActivity(), item, URL_DISCORD);
     }
 
     public MainMenuFragment(){
@@ -547,18 +544,6 @@ public class MainMenuFragment extends Fragment {
     private static class NewsAdapter extends RecyclerView.Adapter<NewsAdapter.Holder> {
         interface OnOpen { void open(AtlantWorldApi.NewsItem item); }
         private static final long NEW_MS = 3L * 24 * 60 * 60 * 1000;
-        private static final int[] TAG_TEXT = {R.string.aw_tag_news, R.string.aw_tag_tech, R.string.aw_tag_event,
-                R.string.aw_tag_update, R.string.aw_tag_announce};
-        private static final int[] TAG_COLOR = {0xFFF97316, 0xFFDC2626, 0xFFA855F7, 0xFF16A34A, 0xFF2563EB};
-        /** Decoded previews, small (about 480 px wide), shared by all rows. */
-        private static final android.util.LruCache<String, android.graphics.Bitmap> IMAGES =
-                new android.util.LruCache<String, android.graphics.Bitmap>(6 * 1024 * 1024) {
-                    @Override
-                    protected int sizeOf(String key, android.graphics.Bitmap value) {
-                        return value.getByteCount();
-                    }
-                };
-        private static final java.util.Set<String> FAILED = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
         private final List<AtlantWorldApi.NewsItem> mItems = new ArrayList<>();
         private final OnOpen mOnOpen;
 
@@ -585,9 +570,7 @@ public class MainMenuFragment extends Fragment {
             holder.title.setText(item.title);
             holder.text.setText(item.text);
             holder.date.setText(item.timestamp > 0 ? DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(item.timestamp)) : "");
-            int tag = item.tag >= 0 && item.tag < TAG_TEXT.length ? item.tag : 0;
-            holder.tag.setText(TAG_TEXT[tag]);
-            androidx.core.view.ViewCompat.setBackgroundTintList(holder.tag, android.content.res.ColorStateList.valueOf(TAG_COLOR[tag]));
+            net.kdt.pojavlaunch.atlantworld.NewsWindow.bindTag(holder.tag, item.tag);
             holder.isNew.setVisibility(item.timestamp > 0 && System.currentTimeMillis() - item.timestamp < NEW_MS
                     ? View.VISIBLE : View.GONE);
             holder.itemView.setOnClickListener(v -> mOnOpen.open(item));
@@ -595,45 +578,17 @@ public class MainMenuFragment extends Fragment {
         }
 
         private void bindImage(Holder holder, AtlantWorldApi.NewsItem item) {
-            String url = AtlantWorldApi.thumbnailUrl(item.imageUrl, item.imageWidth, item.imageHeight, 480);
-            holder.image.setTag(url);
-            holder.image.setImageDrawable(null);
-            if (url == null || FAILED.contains(url)) {
+            Context ctx = holder.image.getContext();
+            int width = net.kdt.pojavlaunch.atlantworld.AwImages.listWidth(ctx);
+            String url = AtlantWorldApi.thumbnailUrl(item.imageUrl, item.imageWidth, item.imageHeight, width);
+            if (url == null || url.isEmpty()) {
+                holder.image.setTag(null);
                 holder.image.setVisibility(View.GONE);
                 return;
             }
             holder.image.setVisibility(View.VISIBLE);
-            android.graphics.Bitmap cached = IMAGES.get(url);
-            if (cached != null) {
-                holder.image.setImageBitmap(cached);
-                return;
-            }
-            PojavApplication.sExecutorService.execute(() -> {
-                android.graphics.Bitmap bitmap = null;
-                try {
-                    java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
-                    net.kdt.pojavlaunch.utils.DownloadUtils.download(url, bytes);
-                    byte[] data = bytes.toByteArray();
-                    android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
-                    opts.inJustDecodeBounds = true;
-                    android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length, opts);
-                    int sample = 1;
-                    while (opts.outWidth / (sample * 2) >= 480) sample *= 2; // original URL fallback can be huge
-                    opts = new android.graphics.BitmapFactory.Options();
-                    opts.inSampleSize = sample;
-                    opts.inPreferredConfig = android.graphics.Bitmap.Config.RGB_565;
-                    bitmap = android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length, opts);
-                } catch (IOException | RuntimeException | OutOfMemoryError e) {
-                    Log.w(TAG, "News picture failed: " + e);
-                }
-                final android.graphics.Bitmap result = bitmap;
-                if (result != null) IMAGES.put(url, result);
-                else FAILED.add(url);
-                Tools.runOnUiThread(() -> {
-                    if (!url.equals(holder.image.getTag())) return; // row was reused
-                    if (result != null) holder.image.setImageBitmap(result);
-                    else holder.image.setVisibility(View.GONE);
-                });
+            net.kdt.pojavlaunch.atlantworld.AwImages.load(holder.image, url, width, true, bitmap -> {
+                if (bitmap == null) holder.image.setVisibility(View.GONE);
             });
         }
 

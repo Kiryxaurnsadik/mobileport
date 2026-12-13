@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- News post window in the launcher style (dark card, picture on top, tag, Discord button). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/aw_dialog_card"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/aw_dialog_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fadeScrollbars="true">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:id="@+id/aw_news_full_image_box"
+                    android:layout_width="match_parent"
+                    android:layout_height="200dp"
+                    android:background="@color/aw_bg"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/aw_news_full_image"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:scaleType="centerCrop" />
+                    <Button
+                        android:id="@+id/aw_news_full_image_load"
+                        style="@style/AwSmallButton"
+                        android:layout_gravity="center"
+                        android:layout_marginStart="0dp"
+                        android:text="@string/aw_saver_load_picture"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="18dp"
+                    android:paddingTop="14dp"
+                    android:paddingBottom="8dp">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:id="@+id/aw_news_full_tag"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/aw_tag"
+                            android:paddingHorizontal="7dp"
+                            android:paddingVertical="2dp"
+                            android:textColor="@android:color/white"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/aw_news_full_meta"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:textColor="@color/aw_muted"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/aw_news_full_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:textColor="@android:color/white"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/aw_news_full_text"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:autoLink="web"
+                        android:lineSpacingMultiplier="1.15"
+                        android:textColor="#D4D4D8"
+                        android:textColorLink="@color/aw_orange"
+                        android:textIsSelectable="true"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/aw_bg"
+            android:gravity="center_vertical|end"
+            android:orientation="horizontal"
+            android:padding="10dp">
+            <Button
+                android:id="@+id/aw_news_full_close"
+                style="@style/AwSmallButton"
+                android:layout_height="40dp"
+                android:text="@string/aw_close" />
+            <Button
+                android:id="@+id/aw_news_full_discord"
+                style="@style/AwSmallButton"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/aw_play"
+                android:paddingHorizontal="18dp"
+                android:text="@string/aw_open_discord"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/aw_dialog_close"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="8dp"
+        android:background="@drawable/aw_pill"
+        android:contentDescription="@string/aw_close"
+        android:padding="8dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/aw_ic_close" />
+</FrameLayout>

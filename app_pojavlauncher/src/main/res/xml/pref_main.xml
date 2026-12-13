@@ -37,6 +37,13 @@
             android:entries="@array/aw_pack_quality_names"
             android:entryValues="@array/aw_pack_quality_values"
             app:useSimpleSummaryProvider="true" />
+        <androidx.preference.ListPreference
+            android:defaultValue="auto"
+            android:key="atlantworld_data_saver"
+            android:title="@string/aw_pref_saver_title"
+            android:entries="@array/aw_saver_names"
+            android:entryValues="@array/aw_saver_values"
+            app:useSimpleSummaryProvider="true" />
         <androidx.preference.SwitchPreferenceCompat
             android:defaultValue="true"
             android:key="atlantworld_auto_server"
