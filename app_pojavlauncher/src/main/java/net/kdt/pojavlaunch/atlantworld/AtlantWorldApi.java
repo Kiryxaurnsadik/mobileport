@@ -29,6 +29,36 @@ public final class AtlantWorldApi {
         public String author;
         public long timestamp;
         public String imageUrl;
+        public int imageWidth, imageHeight;
+        /** Category the PC launcher 3.0.0 shows on the card, see {@link #TAG_NEWS}. */
+        public int tag = TAG_NEWS;
+    }
+
+    public static final int TAG_NEWS = 0, TAG_TECH = 1, TAG_EVENT = 2, TAG_UPDATE = 3, TAG_ANNOUNCE = 4;
+
+    /** Same keyword rules as the feed of PC launcher 3.0.0. */
+    static int guessTag(String content) {
+        String s = content.toLowerCase(java.util.Locale.ROOT);
+        if (s.contains("техработ") || s.contains("техническ")) return TAG_TECH;
+        if (s.contains("обновлен") || s.contains("патч")) return TAG_UPDATE;
+        if (s.contains("ивент") || s.contains("событи") || s.contains("конкурс")
+                || s.contains("хэллоуин") || s.contains("хеллоуин")) return TAG_EVENT;
+        if (s.contains("анонс") || s.contains("грядущ") || s.contains("скоро")) return TAG_ANNOUNCE;
+        return TAG_NEWS;
+    }
+
+    /**
+     * A small WebP preview from Discord's media proxy instead of the full attachment
+     * (about 15 KB instead of 1 MB), keeps mobile data and memory low.
+     */
+    public static String thumbnailUrl(String url, int srcWidth, int srcHeight, int width) {
+        if (url == null || !url.startsWith("https://cdn.discordapp.com/attachments/")
+                || srcWidth <= 0 || srcHeight <= 0) return url;
+        if (srcWidth <= width) width = srcWidth;
+        int height = Math.max(1, Math.round(srcHeight * (float) width / srcWidth));
+        String proxied = "https://media.discordapp.net/" + url.substring("https://cdn.discordapp.com/".length());
+        return proxied + (proxied.contains("?") ? (proxied.endsWith("&") || proxied.endsWith("?") ? "" : "&") : "?")
+                + "format=webp&width=" + width + "&height=" + height;
     }
 
     public static List<NewsItem> fetchNews() throws IOException {
@@ -51,6 +81,7 @@ public final class AtlantWorldApi {
                 }
                 item.title = title;
                 item.text = body.toString().trim();
+                item.tag = guessTag(content);
                 item.author = n.optString("author");
                 item.timestamp = n.optLong("timestamp");
                 JSONArray att = n.optJSONArray("attachments");
@@ -59,6 +90,8 @@ public final class AtlantWorldApi {
                         JSONObject a = att.getJSONObject(j);
                         if (a.optString("contentType").startsWith("image/")) {
                             item.imageUrl = a.optString("url");
+                            item.imageWidth = a.optInt("width");
+                            item.imageHeight = a.optInt("height");
                             break;
                         }
                     }

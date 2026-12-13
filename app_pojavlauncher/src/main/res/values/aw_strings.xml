@@ -9,7 +9,7 @@
     <string name="aw_copy_discord" translatable="false">Скопировать ник Discord</string>
     <string name="aw_copied" translatable="false">Ник kirillburnside скопирован</string>
     <string name="aw_share_logs" translatable="false">Отправить логи</string>
-    <string name="aw_news_title" translatable="false">Новости из Discord</string>
+    <string name="aw_news_title" translatable="false">Новости</string>
     <string name="aw_news_error" translatable="false">Не удалось загрузить новости</string>
     <string name="aw_game_title" translatable="false">Игра</string>
     <string name="aw_game_subtitle" translatable="false">Войдите в аккаунт сверху и запускайте игру</string>
@@ -131,4 +131,21 @@
     <string name="aw_quality_high_desc" translatable="false">Текстуры до 256 px. Почти как на ПК, но загрузка дольше и нужно больше памяти.</string>
     <string name="aw_quality_chosen" translatable="false">Качество текстур: %s</string>
     <string name="aw_quality_change" translatable="false">Качество текстур моделей</string>
+    <string name="aw_rail_home" translatable="false">Главная</string>
+    <string name="aw_rail_news" translatable="false">Новости</string>
+    <string name="aw_rail_help" translatable="false">Помощь</string>
+    <string name="aw_tagline" translatable="false">RolePlay-сервер в Minecraft. Большой город с квартирами, работой, машинами и ивентами.</string>
+    <string name="aw_community" translatable="false">Сообщество</string>
+    <string name="aw_tile_discord" translatable="false">Новости, общение</string>
+    <string name="aw_tile_telegram" translatable="false">Короткие анонсы</string>
+    <string name="aw_tile_wiki" translatable="false">Правила и гайды</string>
+    <string name="aw_news_all" translatable="false">Все в Discord →</string>
+    <string name="aw_news_empty" translatable="false">Новостей пока что нет</string>
+    <string name="aw_online_short" translatable="false">%d онлайн</string>
+    <string name="aw_tag_news" translatable="false">Новость</string>
+    <string name="aw_tag_tech" translatable="false">Техработы</string>
+    <string name="aw_tag_event" translatable="false">Ивент</string>
+    <string name="aw_tag_update" translatable="false">Обновление</string>
+    <string name="aw_tag_announce" translatable="false">Анонс</string>
+    <string name="aw_tag_new" translatable="false">NEW</string>
 </resources>

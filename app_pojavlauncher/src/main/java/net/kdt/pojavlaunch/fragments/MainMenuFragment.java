@@ -49,7 +49,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
-/** Home screen styled after the AtlantWorld PC launcher. */
+/** Home screen styled after the AtlantWorld PC launcher 3.0.0 (left rail, hero, community tiles, news feed). */
 public class MainMenuFragment extends Fragment {
     public static final String TAG = "MainMenuFragment";
     private static final String URL_WIKI = "https://wiki.atlantworld.com";
@@ -84,7 +84,49 @@ public class MainMenuFragment extends Fragment {
         mOnlineCount.removeCallbacks(mFeedRefresher);
         mOnlineCount.postDelayed(mFeedRefresher, FEED_REFRESH_MS);
     }
-    private final NewsAdapter mNewsAdapter = new NewsAdapter();
+    private final NewsAdapter mNewsAdapter = new NewsAdapter(this::showNewsItem);
+    private View mHomePage, mRailHome, mRailNews;
+
+    /** "Главная" shows hero + news, "Новости" gives the whole width to the feed, like the PC rail. */
+    private void showPage(boolean news) {
+        mHomePage.setVisibility(news ? View.GONE : View.VISIBLE);
+        selectRail(mRailHome, !news);
+        selectRail(mRailNews, news);
+    }
+
+    private static void selectRail(View item, boolean selected) {
+        item.setSelected(selected);
+        int color = selected ? 0xFFF97316 : 0xFF8A8A93;
+        for (int i = 0; i < ((ViewGroup) item).getChildCount(); i++) {
+            View child = ((ViewGroup) item).getChildAt(i);
+            if (child instanceof android.widget.ImageView) {
+                androidx.core.widget.ImageViewCompat.setImageTintList((android.widget.ImageView) child,
+                        android.content.res.ColorStateList.valueOf(color));
+            } else if (child instanceof TextView) {
+                ((TextView) child).setTextColor(color);
+            }
+        }
+    }
+
+    /** The PC launcher changes the hero picture with the time of day: night, morning, day, evening. */
+    private static int heroForTimeOfDay() {
+        int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        if (hour < 6) return R.drawable.aw_load_10;
+        if (hour < 12) return R.drawable.aw_load_12;
+        if (hour < 18) return R.drawable.aw_load_4;
+        return R.drawable.aw_load_13;
+    }
+
+    /** Full post, like the reader page of the PC launcher. */
+    private void showNewsItem(AtlantWorldApi.NewsItem item) {
+        if (!isAdded()) return;
+        new AlertDialog.Builder(requireContext())
+                .setTitle(item.title)
+                .setMessage(item.text)
+                .setPositiveButton(android.R.string.ok, null)
+                .setNeutralButton(R.string.aw_news_all, (d, w) -> Tools.openURL(requireActivity(), URL_DISCORD))
+                .show();
+    }
 
     public MainMenuFragment(){
         super(R.layout.fragment_launcher);
@@ -99,9 +141,21 @@ public class MainMenuFragment extends Fragment {
         ImageButton editProfileButton = view.findViewById(R.id.edit_profile_button);
 
         view.findViewById(R.id.aw_wiki_btn).setOnClickListener(v -> Tools.openURL(requireActivity(), URL_WIKI));
+        view.findViewById(R.id.aw_tile_wiki).setOnClickListener(v -> Tools.openURL(requireActivity(), URL_WIKI));
         view.findViewById(R.id.aw_discord_btn).setOnClickListener(v -> Tools.openURL(requireActivity(), URL_DISCORD));
+        view.findViewById(R.id.aw_tile_discord).setOnClickListener(v -> Tools.openURL(requireActivity(), URL_DISCORD));
+        view.findViewById(R.id.aw_news_all).setOnClickListener(v -> Tools.openURL(requireActivity(), URL_DISCORD));
         view.findViewById(R.id.aw_telegram_btn).setOnClickListener(v -> Tools.openURL(requireActivity(), URL_TELEGRAM));
         view.findViewById(R.id.aw_problems_btn).setOnClickListener(v -> showSupportDialog());
+        mHomePage = view.findViewById(R.id.aw_home_page);
+        mRailHome = view.findViewById(R.id.aw_rail_home);
+        mRailNews = view.findViewById(R.id.aw_rail_news);
+        mRailHome.setOnClickListener(v -> showPage(false));
+        mRailNews.setOnClickListener(v -> showPage(true));
+        showPage(false);
+        View hero = view.findViewById(R.id.aw_hero);
+        hero.setClipToOutline(true); // round the picture with the card corners
+        ((android.widget.ImageView) view.findViewById(R.id.aw_hero_bg)).setImageResource(heroForTimeOfDay());
         view.findViewById(R.id.aw_footer).setOnClickListener(v -> showSupportDialog());
         view.findViewById(R.id.aw_controls_btn).setOnClickListener(v -> new AlertDialog.Builder(requireContext())
                 .setItems(new CharSequence[]{getString(R.string.aw_scheme_change), getString(R.string.aw_controls_edit),
@@ -436,7 +490,7 @@ public class MainMenuFragment extends Fragment {
                 if (result == null || result.isEmpty()) {
                     if (mNewsAdapter.getItemCount() > 0) return; // keep the news we already show
                     mNewsStatus.setVisibility(View.VISIBLE);
-                    mNewsStatus.setText(R.string.aw_news_error);
+                    mNewsStatus.setText(result == null ? R.string.aw_news_error : R.string.aw_news_empty);
                     return;
                 }
                 mNewsStatus.setVisibility(View.GONE);
@@ -463,7 +517,7 @@ public class MainMenuFragment extends Fragment {
             final int count = online;
             Tools.runOnUiThread(() -> {
                 if (!isAdded()) return;
-                mOnlineCount.setText(count >= 0 ? getString(R.string.aw_online_count, count) : getString(R.string.aw_online_unknown));
+                mOnlineCount.setText(count >= 0 ? getString(R.string.aw_online_short, count) : getString(R.string.aw_online_unknown));
             });
         });
     }
@@ -486,7 +540,26 @@ public class MainMenuFragment extends Fragment {
     }
 
     private static class NewsAdapter extends RecyclerView.Adapter<NewsAdapter.Holder> {
+        interface OnOpen { void open(AtlantWorldApi.NewsItem item); }
+        private static final long NEW_MS = 3L * 24 * 60 * 60 * 1000;
+        private static final int[] TAG_TEXT = {R.string.aw_tag_news, R.string.aw_tag_tech, R.string.aw_tag_event,
+                R.string.aw_tag_update, R.string.aw_tag_announce};
+        private static final int[] TAG_COLOR = {0xFFF97316, 0xFFDC2626, 0xFFA855F7, 0xFF16A34A, 0xFF2563EB};
+        /** Decoded previews, small (about 480 px wide), shared by all rows. */
+        private static final android.util.LruCache<String, android.graphics.Bitmap> IMAGES =
+                new android.util.LruCache<String, android.graphics.Bitmap>(6 * 1024 * 1024) {
+                    @Override
+                    protected int sizeOf(String key, android.graphics.Bitmap value) {
+                        return value.getByteCount();
+                    }
+                };
+        private static final java.util.Set<String> FAILED = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
         private final List<AtlantWorldApi.NewsItem> mItems = new ArrayList<>();
+        private final OnOpen mOnOpen;
+
+        NewsAdapter(OnOpen onOpen) {
+            mOnOpen = onOpen;
+        }
 
         @SuppressWarnings("NotifyDataSetChanged")
         void setItems(List<AtlantWorldApi.NewsItem> items) {
@@ -507,6 +580,56 @@ public class MainMenuFragment extends Fragment {
             holder.title.setText(item.title);
             holder.text.setText(item.text);
             holder.date.setText(item.timestamp > 0 ? DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(item.timestamp)) : "");
+            int tag = item.tag >= 0 && item.tag < TAG_TEXT.length ? item.tag : 0;
+            holder.tag.setText(TAG_TEXT[tag]);
+            androidx.core.view.ViewCompat.setBackgroundTintList(holder.tag, android.content.res.ColorStateList.valueOf(TAG_COLOR[tag]));
+            holder.isNew.setVisibility(item.timestamp > 0 && System.currentTimeMillis() - item.timestamp < NEW_MS
+                    ? View.VISIBLE : View.GONE);
+            holder.itemView.setOnClickListener(v -> mOnOpen.open(item));
+            bindImage(holder, item);
+        }
+
+        private void bindImage(Holder holder, AtlantWorldApi.NewsItem item) {
+            String url = AtlantWorldApi.thumbnailUrl(item.imageUrl, item.imageWidth, item.imageHeight, 480);
+            holder.image.setTag(url);
+            holder.image.setImageDrawable(null);
+            if (url == null || FAILED.contains(url)) {
+                holder.image.setVisibility(View.GONE);
+                return;
+            }
+            holder.image.setVisibility(View.VISIBLE);
+            android.graphics.Bitmap cached = IMAGES.get(url);
+            if (cached != null) {
+                holder.image.setImageBitmap(cached);
+                return;
+            }
+            PojavApplication.sExecutorService.execute(() -> {
+                android.graphics.Bitmap bitmap = null;
+                try {
+                    java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                    net.kdt.pojavlaunch.utils.DownloadUtils.download(url, bytes);
+                    byte[] data = bytes.toByteArray();
+                    android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
+                    opts.inJustDecodeBounds = true;
+                    android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length, opts);
+                    int sample = 1;
+                    while (opts.outWidth / (sample * 2) >= 480) sample *= 2; // original URL fallback can be huge
+                    opts = new android.graphics.BitmapFactory.Options();
+                    opts.inSampleSize = sample;
+                    opts.inPreferredConfig = android.graphics.Bitmap.Config.RGB_565;
+                    bitmap = android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length, opts);
+                } catch (IOException | RuntimeException | OutOfMemoryError e) {
+                    Log.w(TAG, "News picture failed: " + e);
+                }
+                final android.graphics.Bitmap result = bitmap;
+                if (result != null) IMAGES.put(url, result);
+                else FAILED.add(url);
+                Tools.runOnUiThread(() -> {
+                    if (!url.equals(holder.image.getTag())) return; // row was reused
+                    if (result != null) holder.image.setImageBitmap(result);
+                    else holder.image.setVisibility(View.GONE);
+                });
+            });
         }
 
         @Override
@@ -515,12 +638,16 @@ public class MainMenuFragment extends Fragment {
         }
 
         static class Holder extends RecyclerView.ViewHolder {
-            final TextView title, text, date;
+            final TextView title, text, date, tag, isNew;
+            final android.widget.ImageView image;
             Holder(View v) {
                 super(v);
                 title = v.findViewById(R.id.aw_news_item_title);
                 text = v.findViewById(R.id.aw_news_item_text);
                 date = v.findViewById(R.id.aw_news_item_date);
+                tag = v.findViewById(R.id.aw_news_item_tag);
+                isNew = v.findViewById(R.id.aw_news_item_new);
+                image = v.findViewById(R.id.aw_news_item_image);
             }
         }
     }
