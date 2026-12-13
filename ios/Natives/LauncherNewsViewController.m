@@ -108,6 +108,40 @@ UIEdgeInsets insets;
     }
 }
 
+// AtlantWorld Mobile: news feed like the PC launcher 3.0.0. The start page is a file:// page,
+// so the API is fetched here and handed to the page's awSetNews().
+- (void)webView:(WKWebView *)view didFinishNavigation:(WKNavigation *)navigation {
+    if (![view.URL.scheme isEqualToString:@"file"]) return;
+    NSDictionary *info = NSBundle.mainBundle.infoDictionary;
+    NSString *version = [NSString stringWithFormat:@"%@ (%@)", info[@"CFBundleShortVersionString"], info[@"CFBundleVersion"]];
+    NSData *versionJSON = [NSJSONSerialization dataWithJSONObject:@[version] options:0 error:nil];
+    if (versionJSON) {
+        NSString *arr = [[NSString alloc] initWithData:versionJSON encoding:NSUTF8StringEncoding];
+        [view evaluateJavaScript:[NSString stringWithFormat:@"window.awSetVersion && awSetVersion(%@[0])", arr] completionHandler:nil];
+    }
+
+    NSURL *url = [NSURL URLWithString:@"https://launcher.atlantworld.com/api/news"];
+    NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadRevalidatingCacheData timeoutInterval:20];
+    __weak WKWebView *weakView = view;
+    [[NSURLSession.sharedSession dataTaskWithRequest:req completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSString *js = @"window.awSetNewsError && awSetNewsError()";
+        id json = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
+        if ([json isKindOfClass:NSDictionary.class]) {
+            // Re-serialize so only plain JSON reaches the page.
+            NSData *clean = [NSJSONSerialization dataWithJSONObject:json options:0 error:nil];
+            if (clean) {
+                js = [NSString stringWithFormat:@"window.awSetNews && awSetNews(%@)",
+                    [[NSString alloc] initWithData:clean encoding:NSUTF8StringEncoding]];
+            }
+        } else {
+            NSLog(@"[AtlantWorld] News fetch failed: %@", error.localizedDescription ?: @"bad response");
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [weakView evaluateJavaScript:js completionHandler:nil];
+        });
+    }] resume];
+}
+
 - (void)webView:(WKWebView *)webView 
 decidePolicyForNavigationAction:(WKNavigationAction *)navigationAction 
 decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
