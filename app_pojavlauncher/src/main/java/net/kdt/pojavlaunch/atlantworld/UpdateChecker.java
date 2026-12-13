@@ -113,6 +113,9 @@ public final class UpdateChecker {
         String message = activity.getString(R.string.aw_update_message, currentVersion(), latest,
                 size / 1048576f);
         if (!notes.isEmpty()) message += "\n\n" + notes;
+        if (AwImages.isDataSaver(activity)) {
+            message += "\n\n" + activity.getString(R.string.aw_update_mobile_note, size / 1048576f);
+        }
         new AlertDialog.Builder(activity)
                 .setTitle(R.string.aw_update_title)
                 .setMessage(message)

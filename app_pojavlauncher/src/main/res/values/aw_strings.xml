@@ -155,4 +155,29 @@
     <string name="aw_perms_install_text" translatable="false">Чтобы лаунчер мог сам устанавливать свои обновления, включите «Разрешить установку из этого источника» на следующем экране и вернитесь назад.</string>
     <string name="aw_perms_open_settings" translatable="false">Открыть настройки</string>
     <string name="aw_online_checking" translatable="false">проверяю…</string>
+    <string name="aw_close" translatable="false">Закрыть</string>
+    <string name="aw_open_discord" translatable="false">Открыть в Discord</string>
+    <string name="aw_retry" translatable="false">Повторить</string>
+    <string name="aw_saver_load_picture" translatable="false">Показать картинку (экономия трафика)</string>
+    <string name="aw_addons_subtitle_long" translatable="false">Необязательные моды. Ставятся одной кнопкой и обновляются вместе с игрой.</string>
+    <string name="aw_addons_loading" translatable="false">Загружаю список…</string>
+    <string name="aw_addons_empty" translatable="false">Дополнений пока нет</string>
+    <string name="aw_addons_offline" translatable="false">Нет связи с сервером. Установленные дополнения можно удалить, а поставить новые получится, когда связь вернётся.</string>
+    <string name="aw_addons_counter" translatable="false">Установлено %1$d из %2$d</string>
+    <string name="aw_addon_modrinth" translatable="false">Modrinth ↗</string>
+    <string name="aw_addon_by" translatable="false">автор: %s</string>
+    <string name="aw_addon_size_mobile" translatable="false">Сейчас мобильная сеть. %1$s весит %2$.1f МБ. Скачать?</string>
+    <string name="aw_download" translatable="false">Скачать</string>
+    <string name="aw_pref_saver_title" translatable="false">Экономия трафика</string>
+    <string name="aw_update_mobile_note" translatable="false">Сейчас мобильная сеть: обновление весит около %.0f МБ. Лучше скачать по Wi-Fi.</string>
+    <string-array name="aw_saver_names" translatable="false">
+        <item>Авто: только в мобильной сети</item>
+        <item>Всегда</item>
+        <item>Выключена</item>
+    </string-array>
+    <string-array name="aw_saver_values" translatable="false">
+        <item>auto</item>
+        <item>on</item>
+        <item>off</item>
+    </string-array>
 </resources>
